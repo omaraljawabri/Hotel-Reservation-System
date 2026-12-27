@@ -75,9 +75,9 @@ class PaymentServiceTest {
     void setup(){
         lenient().when(userClient.findUserById(eq(1L), any())).thenReturn(Optional.of(
                 new UserResponseDTO(1L, "Ana", "Silva", "ana@example.com", UserRole.USER, true)));
-        lenient().when(hotelClient.findHotelById(eq(1L), any())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
+        lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
-        lenient().when(roomClient.findRoomById(eq(1L), any())).thenReturn(Optional.of(
+        lenient().when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED)));
         lenient().when(paymentRepository.save(any(Payment.class))).then(returnsFirstArg());
     }
@@ -89,8 +89,8 @@ class PaymentServiceTest {
 
         assertThat(paymentService.reservationPayment(createRequest()).status()).isEqualTo(PaymentStatus.COMPLETED);
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
-                reservation.status() == ReservationStatus.CONFIRMED), any());
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.OCCUPIED), any());
+                reservation.status() == ReservationStatus.CONFIRMED));
+        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.OCCUPIED));
     }
 
     @Test
@@ -114,7 +114,7 @@ class PaymentServiceTest {
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
-                reservation.status() == ReservationStatus.CANCELLED), any());
+                reservation.status() == ReservationStatus.CANCELLED));
     }
 
     @Test
@@ -129,7 +129,7 @@ class PaymentServiceTest {
 
     private void mockReservation(ReservationStatus status){
         LocalDate checkIn = LocalDate.now().plusDays(10);
-        when(reservationClient.findReservationById(eq(1L), any())).thenReturn(Optional.of(
+        when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
                 new ReservationResponseDTO(1L, 1L, 1L, 1L, checkIn, checkIn.plusDays(2), null, null, status)));
     }
 

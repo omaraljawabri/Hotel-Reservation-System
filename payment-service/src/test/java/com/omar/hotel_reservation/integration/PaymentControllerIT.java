@@ -60,13 +60,13 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     @DisplayName("reservationPayment saves the payment and publishes the confirmation topic")
     void reservationPayment_PublishesTopic_WhenReservationIsPending() throws Exception {
         LocalDate checkIn = LocalDate.now().plusDays(10);
-        lenient().when(reservationClient.findReservationById(eq(1L), any())).thenReturn(Optional.of(
+        lenient().when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
                 new ReservationResponseDTO(1L, 1L, 1L, 1L, checkIn, checkIn.plusDays(2), null, null, ReservationStatus.PENDING)));
         lenient().when(userClient.findUserById(eq(1L), any())).thenReturn(Optional.of(
                 new UserResponseDTO(1L, "Ana", "Silva", "ana@example.com", UserRole.USER, true)));
-        lenient().when(hotelClient.findHotelById(eq(1L), any())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
+        lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
-        lenient().when(roomClient.findRoomById(eq(1L), any())).thenReturn(Optional.of(
+        lenient().when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED)));
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))

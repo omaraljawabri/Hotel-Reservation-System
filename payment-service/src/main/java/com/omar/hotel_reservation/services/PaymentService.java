@@ -103,12 +103,12 @@ public class PaymentService {
     }
 
     private RoomResponseDTO validateRoom(Long roomId){
-        return roomClient.findRoomById(roomId, systemTokenService.generateToken())
+        return roomClient.findRoomById(roomId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomId)));
     }
 
     private HotelResponseDTO validateHotel(Long hotelId){
-        return hotelClient.findHotelById(hotelId, systemTokenService.generateToken())
+        return hotelClient.findHotelById(hotelId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
     }
 
@@ -118,7 +118,7 @@ public class PaymentService {
     }
 
     private ReservationResponseDTO validateReservation(Long reservationId){
-        return reservationClient.findReservationById(reservationId, systemTokenService.generateToken())
+        return reservationClient.findReservationById(reservationId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", reservationId)));
     }
 
@@ -132,7 +132,7 @@ public class PaymentService {
                 reservationResponseDTO.checkInDate(),
                 reservationResponseDTO.checkOutDate(),
                 status
-        ), systemTokenService.generateToken());
+        ));
     }
 
     private void updateRoom(RoomResponseDTO roomResponseDTO, RoomStatus status) {
@@ -143,7 +143,7 @@ public class PaymentService {
                 roomResponseDTO.capacity(),
                 roomResponseDTO.type(),
                 status
-        ), systemTokenService.generateToken());
+        ));
     }
 
 }
