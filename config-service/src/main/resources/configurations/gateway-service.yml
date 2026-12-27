@@ -5,9 +5,6 @@ spring:
     gateway:
       server:
         webflux:
-          discovery:
-            locator:
-              enabled: true
           routes:
             - id: authentication-service
               uri: lb:http://AUTHENTICATION-SERVICE
