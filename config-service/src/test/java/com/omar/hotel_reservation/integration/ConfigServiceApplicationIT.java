@@ -17,13 +17,13 @@ class ConfigServiceApplicationIT {
     private EnvironmentRepository environmentRepository;
 
     @ParameterizedTest
-    @ValueSource(strings = {"authentication", "discovery", "gateway", "hotel", "notification", "payment", "reservation", "room"})
+    @ValueSource(strings = {"discovery", "gateway", "hotel", "notification", "payment", "reservation", "room"})
     @DisplayName("every service receives its own file and the common one, with unresolved secrets")
     void findOne_ReturnsPlaceholders_WhenServiceIsConfigured(String service) {
         Environment environment = environmentRepository.findOne(service + "-service", "default", null);
 
         assertThat(environment.getPropertySources()).hasSize(2);
-        assertThat(environment.getPropertySources().getLast().getSource().get("hotel-reservation.auth.token.secret"))
-                .hasToString("${AUTH_TOKEN_SECRET}");
+        assertThat(environment.getPropertySources().getLast().getSource()
+                .get("spring.security.oauth2.resourceserver.jwt.jwk-set-uri")).asString().startsWith("${KEYCLOAK_JWK_SET_URI:");
     }
 }
