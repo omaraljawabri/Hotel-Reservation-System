@@ -13,6 +13,7 @@ import com.omar.hotel_reservation.mappers.UserMapper;
 import com.omar.hotel_reservation.repositories.UserRepository;
 import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,9 @@ public class UserService {
     private final UserMapper mapper;
     private final RegisterProducer registerProducer;
 
+    @Value("${hotel-reservation.base-url}")
+    private String baseUrl;
+
     @Transactional
     public void registerUser(RegisterRequestDTO registerRequestDTO) {
         if (userRepository.findByEmail(registerRequestDTO.email()).isPresent()){
@@ -41,7 +45,7 @@ public class UserService {
         user.setVerificationCode(verificationCode);
         user.setExpirationCodeTime(LocalDateTime.now().plusHours(24));
         registerProducer.sendRegisterConfirmation(new AuthConfirmation(
-                String.format("http://localhost:8080/api/v1/auth/verify?code=%s", verificationCode),
+                String.format("%s/api/v1/auth/verify?code=%s", baseUrl, verificationCode),
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail()

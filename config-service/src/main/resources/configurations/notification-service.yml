@@ -3,30 +3,24 @@ server:
 spring:
   data:
     mongodb:
-      username: omar
-      password: omar
-      host: localhost
-      port: 27017
+      username: ${MONGO_USERNAME}
+      password: ${MONGO_PASSWORD}
+      host: ${MONGO_HOST:localhost}
+      port: ${MONGO_PORT:27017}
       database: notification-db
       authentication-database: admin
   mail:
-    host: localhost
-    port: 1025
-    username: omar
-    password: omar
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
     properties:
       mail:
         smtp:
-          trust: "*"
-        auth: true
-        starttls:
-          enabled: true
-        connectiontimeout: 5000
-        timeout: 3000
-        writetimeout: 5000
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
   kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
-      bootstrap-servers: localhost:9092
       group-id: paymentGroup,orderGroup
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer

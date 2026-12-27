@@ -10,6 +10,7 @@ import com.omar.hotel_reservation.kafka.ChangePasswordProducer;
 import com.omar.hotel_reservation.kafka.RegisterProducer;
 import com.omar.hotel_reservation.repositories.ChangePasswordRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,9 @@ public class ChangePasswordService {
     private final UserService userService;
     private final ChangePasswordProducer changePasswordProducer;
 
+    @Value("${hotel-reservation.base-url}")
+    private String baseUrl;
+
     @Transactional
     public void requestChangePassword(ChangePasswordRequestDTO changePasswordRequestDTO) {
         User user = userService.findByEmail(changePasswordRequestDTO.email());
@@ -32,7 +36,7 @@ public class ChangePasswordService {
         ChangePassword changePassword = ChangePassword.builder().verificationCode(verificationCode).expirationCodeTime(LocalDateTime.now().plusDays(2))
                 .user(user).build();
         changePasswordProducer.sendChangePasswordConfirmation(new AuthConfirmation(
-                String.format("http://localhost:8080/api/v1/auth/change-password/verify?code=%s", verificationCode),
+                String.format("%s/api/v1/auth/change-password/verify?code=%s", baseUrl, verificationCode),
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail()

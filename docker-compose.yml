@@ -1,0 +1,232 @@
+include:
+  - docker-compose.infra.yml
+
+x-service: &service
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 30s
+
+x-client-environment: &client-environment
+  CONFIG_SERVER_URL: http://config-service:9999
+  SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+  EUREKA_URL: http://discovery-service:8761/eureka
+
+x-database-environment: &database-environment
+  DB_PORT: 5432
+  DB_USERNAME: ${DB_USERNAME:?defina DB_USERNAME no arquivo .env}
+  DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no arquivo .env}
+
+x-auth-token-environment: &auth-token-environment
+  AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:?defina AUTH_TOKEN_SECRET no arquivo .env}
+
+x-system-token-environment: &system-token-environment
+  GATEWAY_URL: http://gateway-service:8080
+  SYSTEM_TOKEN_EMAIL: ${SYSTEM_TOKEN_EMAIL:?defina SYSTEM_TOKEN_EMAIL no arquivo .env}
+  SYSTEM_TOKEN_PASSWORD: ${SYSTEM_TOKEN_PASSWORD:?defina SYSTEM_TOKEN_PASSWORD no arquivo .env}
+
+services:
+  config-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: config-service
+    ports:
+      - "127.0.0.1:9999:9999"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9999/application/default"]
+
+  discovery-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: discovery-service
+    ports:
+      - "127.0.0.1:8761:8761"
+    environment:
+      <<: [*client-environment]
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8761/"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+
+  gateway-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: gateway-service
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      <<: [*client-environment, *auth-token-environment]
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/v3/api-docs"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+
+  authentication-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: authentication-service
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      <<: [*client-environment, *database-environment, *auth-token-environment]
+      DB_HOST: postgres-auth
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/v1/auth/health"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      postgres-auth:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  hotel-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: hotel-service
+    ports:
+      - "127.0.0.1:8010:8010"
+    environment:
+      <<: [*client-environment, *database-environment, *auth-token-environment]
+      DB_HOST: postgres-hotel
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8010/api/v1/hotel/health"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      postgres-hotel:
+        condition: service_healthy
+
+  room-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: room-service
+    ports:
+      - "127.0.0.1:8020:8020"
+    environment:
+      <<: [*client-environment, *database-environment, *auth-token-environment, *system-token-environment]
+      DB_HOST: postgres-room
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8020/api/v1/room/health"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      postgres-room:
+        condition: service_healthy
+
+  reservation-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: reservation-service
+    ports:
+      - "127.0.0.1:8030:8030"
+    environment:
+      <<: [*client-environment, *database-environment, *auth-token-environment, *system-token-environment]
+      DB_HOST: postgres-reservation
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8030/api/v1/reservation/health"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      postgres-reservation:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  payment-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: payment-service
+    ports:
+      - "127.0.0.1:8040:8040"
+    environment:
+      <<: [*client-environment, *database-environment, *auth-token-environment, *system-token-environment]
+      DB_HOST: postgres-payment
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8040/api/v1/payment/health"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      postgres-payment:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  notification-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: notification-service
+    ports:
+      - "127.0.0.1:8050:8050"
+    environment:
+      <<: [*client-environment]
+      MONGO_HOST: mongodb
+      MONGO_USERNAME: ${MONGO_USERNAME:?defina MONGO_USERNAME no arquivo .env}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?defina MONGO_PASSWORD no arquivo .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MAIL_HOST: mail-dev
+      MAIL_FROM: ${MAIL_FROM:-no-reply@hotel-reservation.local}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8050/api/v1/notification/health"]
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      mail-dev:
+        condition: service_healthy

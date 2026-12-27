@@ -25,17 +25,51 @@ Two types of communication were used to communicate between micro services: sync
 
 ## 📋 Requirements 
 
-    Docker installed and running on your local machine
+- Docker with Docker Compose v2.20 or later
+- Only for the smoke test: `curl` and `jq`
+- Only to run services outside Docker: Java 21
 
 ## ⚙️ How to start services locally with docker
 
-    1. Clone this repository or download the zip version and unzip it
-    2. Open the terminal in your application
-    3. Type the command: docker-compose -f docker-compose-db.yml up -d
-    4. Wait until all the containers are up and running
-    5. Type the command: docker-compose -f docker-compose-services.yml up -d
-    6. The application is up! http://localhost:8080
-    Note: running all the microservices can take a while depending on your computer's settings.
+1. Clone this repository
+2. Create your environment file: `cp .env.example .env`
+3. Start everything: `docker compose up -d --build`
+4. Follow the startup until all containers are healthy: `docker compose ps`
+5. The application is up! http://localhost:8080
+
+**Note**: the first build downloads all dependencies and can take a while. The images are always built from the code in this repository.
+
+To stop the containers and keep the data, run `docker compose down`.
+
+## 🔐 Environment variables
+
+The values in `.env.example` are for local development only. The `.env` file is ignored by git.
+
+| Variable | Description |
+|---|---|
+| `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL credentials |
+| `MONGO_USERNAME`, `MONGO_PASSWORD` | MongoDB credentials |
+| `AUTH_TOKEN_SECRET` | Key used to sign and validate the JWT tokens |
+| `SYSTEM_TOKEN_EMAIL`, `SYSTEM_TOKEN_PASSWORD` | Account used by the services to call each other |
+| `APP_BASE_URL` | Public address used in the links sent by email |
+| `MAIL_FROM` | Sender of the emails |
+
+PostgreSQL and MongoDB only read their credentials when the volume is created. If you change them later, recreate the volumes with `docker compose down -v`, which **deletes all data**.
+
+All the other settings are in the **config-service**, in `src/main/resources/configurations`.
+
+## 🧑‍💻 How to run a service outside Docker
+
+1. Start only the databases, Kafka and MailDev: `docker compose -f docker-compose.infra.yml up -d`
+2. Run **config-service**, then **discovery-service**, then the services you need: `mvn -f config-service/pom.xml spring-boot:run`
+
+The services read the `.env` file from the repository root and use `localhost` addresses by default.
+
+## 🧪 Smoke test
+
+With all the containers running, `./scripts/smoke-test.sh` goes through the complete flow: register, email confirmation, login, reservation, payment and cancellation.
+
+The emails sent by the application can be seen in MailDev: http://localhost:1080
 
 ##  📄  Documentation 
 

@@ -7,6 +7,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -24,13 +25,14 @@ public class EmailService {
     private final JavaMailSender mailSender;
     private final SpringTemplateEngine springTemplateEngine;
 
-    private static final String MAIL_SENDER = "omar@omartest.com";
+    @Value("${hotel-reservation.mail.from}")
+    private String mailFrom;
 
     @Async
     public void sendAuthEmail(AuthConfirmation authConfirmation, String templateName, String subject) throws MessagingException {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name());
-        helper.setFrom(MAIL_SENDER);
+        helper.setFrom(mailFrom);
 
         Context context = new Context();
         context.setVariable("firstName", authConfirmation.firstName());
@@ -54,7 +56,7 @@ public class EmailService {
     public void sendReservationEmail(ReservationKafka reservationKafka, String templateName, String subject) throws MessagingException {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name());
-        helper.setFrom(MAIL_SENDER);
+        helper.setFrom(mailFrom);
 
         Context context = new Context();
         context.setVariable("firstName", reservationKafka.firstName());
@@ -83,7 +85,7 @@ public class EmailService {
     public void sendPaymentEmail(PaymentKafka paymentKafka, String templateName, String subject) throws MessagingException {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name());
-        helper.setFrom(MAIL_SENDER);
+        helper.setFrom(mailFrom);
 
         Context context = new Context();
         context.setVariable("firstName", paymentKafka.firstName());
