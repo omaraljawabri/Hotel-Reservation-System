@@ -81,11 +81,17 @@ public class PaymentService {
         if (!Objects.equals(payment.getReservationId(), refundRequestDTO.reservationId())){
             throw new BusinessException(String.format("Reservation with id %d doesn't belong to payment with id %d", refundRequestDTO.reservationId(), refundRequestDTO.paymentId()));
         }
+        if (payment.getStatus() != PaymentStatus.COMPLETED){
+            throw new BusinessException(String.format("Payment with id %d is not able to be refunded", payment.getId()));
+        }
         payment.setStatus(PaymentStatus.REFUNDED);
         payment.setRefundDate(LocalDateTime.now());
         paymentRepository.save(payment);
-        updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
-        updateRoom(roomResponseDTO, RoomStatus.AVAILABLE);
+        // A cancelled reservation has already released the room, which may belong to another guest by now
+        if (reservationResponseDTO.status() != ReservationStatus.CANCELLED){
+            updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
+            updateRoom(roomResponseDTO, RoomStatus.AVAILABLE);
+        }
         paymentRefundProducer.sendPaymentRefund(new PaymentKafka(
                 reservationResponseDTO.guest().firstName(),
                 reservationResponseDTO.guest().lastName(),

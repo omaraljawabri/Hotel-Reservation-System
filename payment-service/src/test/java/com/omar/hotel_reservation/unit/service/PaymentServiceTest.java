@@ -144,6 +144,33 @@ class PaymentServiceTest {
                 .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), ANOTHER_USER));
     }
 
+    @Test
+    @DisplayName("refundPayment throws BusinessException and keeps the room when payment is already refunded")
+    void refundPayment_ThrowsBusinessException_WhenPaymentIsRefunded() {
+        Payment payment = createPayment(1L);
+        payment.setStatus(PaymentStatus.REFUNDED);
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        mockReservation(ReservationStatus.CANCELLED);
+
+        assertThatExceptionOfType(BusinessException.class)
+                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
+
+        verify(roomClient, never()).updateRoom(any());
+    }
+
+    @Test
+    @DisplayName("refundPayment refunds and keeps the room when reservation was already cancelled")
+    void refundPayment_KeepsRoom_WhenReservationIsCancelled() {
+        Payment payment = createPayment(1L);
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        mockReservation(ReservationStatus.CANCELLED);
+
+        paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        verify(roomClient, never()).updateRoom(any());
+    }
+
     private void mockReservation(ReservationStatus status){
         LocalDate checkIn = LocalDate.now().plusDays(10);
         when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
