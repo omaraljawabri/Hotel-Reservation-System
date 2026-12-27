@@ -35,6 +35,9 @@ springdoc:
     enabled: true
     path: /v3/api-docs
   swagger-ui:
+    oauth:
+      client-id: hotel-reservation-swagger
+      use-pkce-with-authorization-code-grant: true
     urls:
       - url: http://localhost:8000/v3/api-docs
         name: authentication-service
