@@ -10,6 +10,7 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
@@ -66,10 +67,26 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
                 .satisfies(notification -> assertThat(notification.getType()).isEqualTo(notificationType));
     }
 
+    @Test
+    @DisplayName("message without email is saved once and doesn't block the next one")
+    void consume_SkipsEmail_WhenGuestHasNoEmail() {
+        publish("cancel-reservation-topic", "reservationKafka", """
+                {"roomNumber": 101, "hotelName": "Hotel", "checkInDate": "2025-02-01", "checkOutDate": "2025-02-05"}
+                """);
+        publish("cancel-reservation-topic", "reservationKafka", PAYLOADS.get("reservationKafka"));
+
+        verify(mailSender, timeout(20000)).send(any(MimeMessage.class));
+        assertThat(repository.count()).isEqualTo(2);
+    }
+
     private void publish(String topic, String type){
+        publish(topic, type, PAYLOADS.get(type));
+    }
+
+    private void publish(String topic, String type, String payload){
         Map<String, Object> properties = Map.of(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
         try (KafkaProducer<String, String> producer = new KafkaProducer<>(properties, new StringSerializer(), new StringSerializer())) {
-            ProducerRecord<String, String> message = new ProducerRecord<>(topic, PAYLOADS.get(type));
+            ProducerRecord<String, String> message = new ProducerRecord<>(topic, payload);
             message.headers().add("__TypeId__", type.getBytes());
             producer.send(message);
         }

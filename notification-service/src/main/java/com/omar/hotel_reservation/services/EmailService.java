@@ -29,6 +29,10 @@ public class EmailService {
 
     @Async
     public void sendReservationEmail(ReservationKafka reservationKafka, String templateName, String subject) throws MessagingException {
+        if (reservationKafka.email() == null) {
+            log.warn("WARNING - Email with template {} not sent, guest has no email", templateName);
+            return;
+        }
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name());
         helper.setFrom(mailFrom);
@@ -58,6 +62,10 @@ public class EmailService {
 
     @Async
     public void sendPaymentEmail(PaymentKafka paymentKafka, String templateName, String subject) throws MessagingException {
+        if (paymentKafka.email() == null) {
+            log.warn("WARNING - Email with template {} not sent, guest has no email", templateName);
+            return;
+        }
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name());
         helper.setFrom(mailFrom);
