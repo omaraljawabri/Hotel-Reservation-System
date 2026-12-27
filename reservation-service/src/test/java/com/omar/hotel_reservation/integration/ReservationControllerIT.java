@@ -25,10 +25,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.USER_ID;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
@@ -161,13 +167,38 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    @DisplayName("cancelReservation is accepted only once when requests arrive at the same time")
+    void cancelReservation_CancelsOnce_WhenRequestsAreSimultaneous() throws Exception {
+        mockHotelAndRoom(RoomStatus.RESERVED);
+        Long id = repository.save(createReservation(Status.PENDING)).getId();
+
+        List<Integer> statuses = performAtTheSameTime(() -> mockMvc.perform(post(ROOT_URL + "/cancel/" + id)
+                .header("Authorization", bearerToken("USER"))).andReturn().getResponse().getStatus());
+
+        assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 400);
+    }
+
+    private List<Integer> performAtTheSameTime(Callable<Integer> request) throws Exception {
+        try (ExecutorService executor = Executors.newFixedThreadPool(5)) {
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> response : executor.invokeAll(Collections.nCopies(5, request))) {
+                statuses.add(response.get());
+            }
+            return statuses;
+        }
+    }
+
     private UUID callerId(String caller){
         return caller.equals("OWNER") ? USER_ID : UUID.randomUUID();
     }
 
     private void mockHotelAndRoom(RoomStatus status){
         when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(HOTEL));
-        when(roomClient.findRoomById(1L)).thenReturn(Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, status)));
+        when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {
+            Thread.sleep(200);
+            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, status));
+        });
     }
 
     private Reservation createReservation(Status status){

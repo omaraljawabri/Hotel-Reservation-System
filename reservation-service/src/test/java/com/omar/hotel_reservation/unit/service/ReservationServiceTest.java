@@ -73,6 +73,7 @@ class ReservationServiceTest {
         lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(repository.save(any(Reservation.class))).then(returnsFirstArg());
+        lenient().when(repository.cancel(eq(1L), any())).thenReturn(1);
     }
 
     @Test
@@ -112,7 +113,7 @@ class ReservationServiceTest {
 
         reservationService.cancelReservation(1L, USER);
 
-        assertThat(reservation.getStatus()).isEqualTo(Status.CANCELLED);
+        verify(repository).cancel(eq(1L), any());
         verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.AVAILABLE));
     }
 
@@ -128,9 +129,8 @@ class ReservationServiceTest {
     @Test
     @DisplayName("cancelReservation throws BusinessException and keeps the room when reservation is already cancelled")
     void cancelReservation_ThrowsBusinessException_WhenReservationIsCancelled() {
-        Reservation reservation = createReservation(CHECK_IN);
-        reservation.setStatus(Status.CANCELLED);
-        when(repository.findById(1L)).thenReturn(Optional.of(reservation));
+        when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
+        when(repository.cancel(eq(1L), any())).thenReturn(0);
 
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> reservationService.cancelReservation(1L, USER));
@@ -146,7 +146,7 @@ class ReservationServiceTest {
         assertThatExceptionOfType(EntityNotFoundException.class)
                 .isThrownBy(() -> reservationService.cancelReservation(1L, ANOTHER_USER));
 
-        verify(repository, never()).save(any());
+        verify(repository, never()).cancel(any(), any());
     }
 
     @Test

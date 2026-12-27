@@ -85,15 +85,12 @@ public class ReservationService {
     @Transactional
     public void cancelReservation(Long id, AuthenticatedUser user) {
         Reservation reservation = findAccessibleReservation(id, user);
-        if (reservation.getStatus() == Status.CANCELLED){
-            throw new BusinessException(String.format("Reservation with id %d is already cancelled", id));
-        }
-        if (reservation.getCheckInDate().isBefore(LocalDate.now()) || reservation.getCheckInDate().equals(LocalDate.now())){
+        if (!reservation.getCheckInDate().isAfter(LocalDate.now())){
             throw new BusinessException("Your reservation time has already started, you can no longer cancel the reservation");
         }
-        reservation.setCancellationDate(LocalDateTime.now());
-        reservation.setStatus(Status.CANCELLED);
-        repository.save(reservation);
+        if (repository.cancel(id, LocalDateTime.now()) == 0){
+            throw new BusinessException(String.format("Reservation with id %d is already cancelled", id));
+        }
         HotelResponseDTO hotelResponseDTO = validateHotel(reservation.getHotelId());
         RoomResponseDTO roomResponseDTO = validateRoom(reservation.getRoomId());
         cancelReservationProducer.sendCancelReservationTopic(new ReservationKafka(
