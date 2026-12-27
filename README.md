@@ -27,7 +27,7 @@ Two types of communication were used to communicate between micro services: sync
 
 - Docker with Docker Compose v2.20 or later
 - Only for the smoke test: `curl` and `jq`
-- Only to run services outside Docker: Java 21
+- Only to run services outside Docker or the tests: Java 21
 
 ## ⚙️ How to start services locally with docker
 
@@ -61,11 +61,16 @@ All the other settings are in the **config-service**, in `src/main/resources/con
 ## 🧑‍💻 How to run a service outside Docker
 
 1. Start only the databases, Kafka and MailDev: `docker compose -f docker-compose.infra.yml up -d`
-2. Run **config-service**, then **discovery-service**, then the services you need: `mvn -f config-service/pom.xml spring-boot:run`
+2. Run **config-service**, then **discovery-service**, then the services you need: `./mvnw -pl config-service spring-boot:run`
 
 The services read the `.env` file from the repository root and use `localhost` addresses by default.
 
-## 🧪 Smoke test
+## 🧪 Tests
+
+- Unit tests: `./mvnw test`
+- Unit and integration tests: `./mvnw verify`. The integration tests use Testcontainers, so Docker must be running.
+
+### Smoke test
 
 With all the containers running, `./scripts/smoke-test.sh` goes through the complete flow: register, email confirmation, login, reservation, payment and cancellation.
 
@@ -95,5 +100,6 @@ Springdoc-openapi was used to document all services. You can access the individu
 - MongoDB
 - Apache Kafka
 - OpenFeign
-- Jib for docker images
+- Testcontainers
+- GitHub Actions
 - MailDev
