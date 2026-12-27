@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: hotel-service
+  config:
+    import:
+      - file:../config-service/src/main/resources/configurations/application.yml
+      - file:../config-service/src/main/resources/configurations/hotel-service.yml
+  cloud:
+    config:
+      enabled: false
+eureka:
+  client:
+    enabled: false
+AUTH_TOKEN_SECRET: segredo-usado-somente-nos-testes
+DB_USERNAME: test
+DB_PASSWORD: test

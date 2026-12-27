@@ -10,7 +10,8 @@ import java.util.Optional;
 
 @FeignClient(
         name = "room-service",
-        url = "${hotel-reservation.gateway.url}/api/v1/room"
+        url = "${hotel-reservation.gateway.url}/api/v1/room",
+        dismiss404 = true
 )
 @Headers("Authorization: {token}")
 public interface RoomClient {

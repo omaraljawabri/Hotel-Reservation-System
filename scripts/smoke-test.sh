@@ -61,11 +61,12 @@ assert_field() {
     [ "$actual" = "$2" ] || fail "$3: esperado $2, obtido $actual"
 }
 
-# wait_for_service CAMINHO [TOKEN]
-wait_for_service() {
-    local deadline=$((SECONDS + WAIT_SECONDS))
-    until send GET "$1" "${2:-}" && [ "$STATUS" = 200 ]; do
-        [ "$SECONDS" -lt "$deadline" ] || fail "GET $1 não respondeu 200 em ${WAIT_SECONDS}s (último status: $STATUS)"
+# wait_for_route STATUS_ESPERADO MÉTODO CAMINHO [TOKEN] [JSON]
+wait_for_route() {
+    local expected="$1" deadline=$((SECONDS + WAIT_SECONDS))
+    shift
+    until send "$@" && [ "$STATUS" = "$expected" ]; do
+        [ "$SECONDS" -lt "$deadline" ] || fail "$1 $2 não respondeu $expected em ${WAIT_SECONDS}s (último status: $STATUS)"
         sleep 2
     done
 }
@@ -115,7 +116,7 @@ assert_room() {
 }
 
 step "Aguardando o authentication-service"
-wait_for_service /auth/health
+wait_for_route 200 GET "/user/exists/$SYSTEM_EMAIL"
 
 step "Cadastrando o usuário e confirmando a conta pelo e-mail"
 request 201 POST /auth/register "" "$(register "$USER_EMAIL" "$USER_PASSWORD" USER)"
@@ -130,9 +131,10 @@ USER_ID="$(docker compose exec -T postgres-auth psql -U "$(env_value DB_USERNAME
     "SELECT id FROM tb_users WHERE email = '$USER_EMAIL'")"
 
 step "Aguardando os demais serviços"
-for service in hotel room reservation payment; do
-    wait_for_service "/$service/health" "$USER_TOKEN"
+for service in hotel room reservation; do
+    wait_for_route 200 GET "/$service/1" "$USER_TOKEN"
 done
+wait_for_route 404 POST /payment/refund "$USER_TOKEN" '{"paymentId": 0, "reservationId": 0}'
 
 step "Criando hotel e quartos com a conta de sistema"
 send GET "/user/exists/$SYSTEM_EMAIL"
@@ -145,10 +147,13 @@ SYSTEM_TOKEN="$(jq -r .token <<< "$BODY")"
 request 201 POST /hotel "$SYSTEM_TOKEN" \
     '{"name": "Smoke Hotel", "country": "Brasil", "state": "GO", "city": "Goiânia", "status": "ACTIVE"}'
 HOTEL_ID="$(jq -r .id <<< "$BODY")"
+request 404 POST /room "$SYSTEM_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
 PAID_ROOM="$(create_room 101)"
 CANCELLED_ROOM="$(create_room 102)"
 
 step "Reservando e pagando"
+request 404 POST /reservation "$USER_TOKEN" "$(jq -n --argjson user "$USER_ID" --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
+    '{hotelId: 0, roomId: 0, userId: $user, checkInDate: $in, checkOutDate: $out}')"
 PAID_RESERVATION="$(create_reservation "$PAID_ROOM")"
 assert_reservation "$PAID_RESERVATION" PENDING
 assert_room "$PAID_ROOM" RESERVED

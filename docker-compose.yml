@@ -8,12 +8,17 @@ x-service: &service
         memory: 512M
 
 x-healthcheck: &healthcheck
-  interval: 10s
+  interval: 15s
   timeout: 5s
-  retries: 12
-  start_period: 30s
+  retries: 5
+  start_period: 5m
+  start_interval: 5s
+
+x-java-environment: &java-environment
+  JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1 -Xss512k
 
 x-client-environment: &client-environment
+  <<: *java-environment
   CONFIG_SERVER_URL: http://config-service:9999
   SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
   EUREKA_URL: http://discovery-service:8761/eureka
@@ -40,9 +45,11 @@ services:
         SERVICE: config-service
     ports:
       - "127.0.0.1:9999:9999"
+    environment:
+      <<: *java-environment
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9999/application/default"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9999/actuator/health/readiness"]
 
   discovery-service:
     <<: *service
@@ -56,7 +63,7 @@ services:
       <<: [*client-environment]
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8761/"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8761/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -73,7 +80,7 @@ services:
       <<: [*client-environment, *auth-token-environment]
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/v3/api-docs"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -95,7 +102,7 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/v1/auth/health"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -119,7 +126,7 @@ services:
       DB_HOST: postgres-hotel
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8010/api/v1/hotel/health"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8010/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -141,7 +148,7 @@ services:
       DB_HOST: postgres-room
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8020/api/v1/room/health"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8020/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -164,7 +171,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8030/api/v1/reservation/health"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8030/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -189,7 +196,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8040/api/v1/payment/health"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8040/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
@@ -218,7 +225,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@hotel-reservation.local}
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8050/api/v1/notification/health"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8050/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy

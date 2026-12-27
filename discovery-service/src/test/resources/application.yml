@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: discovery-service
+  config:
+    import:
+      - file:../config-service/src/main/resources/configurations/application.yml
+      - file:../config-service/src/main/resources/configurations/discovery-service.yml
+  cloud:
+    config:
+      enabled: false
