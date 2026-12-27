@@ -25,9 +25,6 @@ import static org.mockito.Mockito.*;
 class KafkaConsumerIT extends AbstractIntegrationTest {
 
     private static final Map<String, String> PAYLOADS = Map.of(
-            "authConfirmation", """
-                    {"verificationLink": "http://localhost:8080/verify", "firstName": "Ana", "lastName": "Silva", "email": "ana@example.com"}
-                    """,
             "reservationKafka", """
                     {"firstName": "Ana", "lastName": "Silva", "email": "ana@example.com", "roomNumber": 101, "hotelName": "Hotel",
                      "country": "Brasil", "state": "GO", "city": "Goiania", "checkInDate": "2027-01-10", "checkOutDate": "2027-01-12"}
@@ -51,8 +48,6 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-            "register-topic, authConfirmation, REGISTER_CONFIRMATION, Account confirmation",
-            "change-password-topic, authConfirmation, CHANGE_PASSWORD_CONFIRMATION, Change password confirmation",
             "confirm-reservation-topic, reservationKafka, CONFIRM_RESERVATION, Confirm reservation",
             "cancel-reservation-topic, reservationKafka, CANCEL_RESERVATION, Cancel reservation",
             "payment-confirmation-topic, paymentKafka, CONFIRM_PAYMENT, Payment confirmation",

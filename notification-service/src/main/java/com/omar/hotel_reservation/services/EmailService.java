@@ -1,6 +1,5 @@
 package com.omar.hotel_reservation.services;
 
-import com.omar.hotel_reservation.producers.auth.AuthConfirmation;
 import com.omar.hotel_reservation.producers.payment.PaymentKafka;
 import com.omar.hotel_reservation.producers.reservation.ReservationKafka;
 import jakarta.mail.MessagingException;
@@ -27,30 +26,6 @@ public class EmailService {
 
     @Value("${hotel-reservation.mail.from}")
     private String mailFrom;
-
-    @Async
-    public void sendAuthEmail(AuthConfirmation authConfirmation, String templateName, String subject) throws MessagingException {
-        MimeMessage mimeMessage = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name());
-        helper.setFrom(mailFrom);
-
-        Context context = new Context();
-        context.setVariable("firstName", authConfirmation.firstName());
-        context.setVariable("lastName", authConfirmation.lastName());
-        context.setVariable("verificationLink", authConfirmation.verificationLink());
-        helper.setSubject(subject);
-
-        try {
-            String htmlContent = springTemplateEngine.process(templateName, context);
-            helper.setText(htmlContent, true);
-
-            helper.setTo(authConfirmation.email());
-            mailSender.send(mimeMessage);
-            log.info(String.format("INFO - Email successfully sent to %s with template %s ", authConfirmation.email(), templateName));
-        } catch (MessagingException e) {
-            log.warn("WARNING - Cannot send Email to {} ", authConfirmation.email());
-        }
-    }
 
     @Async
     public void sendReservationEmail(ReservationKafka reservationKafka, String templateName, String subject) throws MessagingException {

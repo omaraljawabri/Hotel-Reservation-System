@@ -1,7 +1,6 @@
 package com.omar.hotel_reservation.kafka;
 
 import com.omar.hotel_reservation.entities.NotificationType;
-import com.omar.hotel_reservation.producers.auth.AuthConfirmation;
 import com.omar.hotel_reservation.producers.payment.PaymentKafka;
 import com.omar.hotel_reservation.producers.reservation.ReservationKafka;
 import com.omar.hotel_reservation.services.EmailService;
@@ -21,20 +20,6 @@ public class KafkaConsumer {
 
     private final EmailService emailService;
     private final NotificationService notificationService;
-
-    @KafkaListener(topics = "register-topic")
-    public void consumeRegisterConfirmation(AuthConfirmation authConfirmation) throws MessagingException {
-        log.info("Consuming records from topic: register-topic");
-        notificationService.sendEmail(NotificationType.REGISTER_CONFIRMATION, LocalDateTime.now(), authConfirmation);
-        emailService.sendAuthEmail(authConfirmation, "register-confirmation", "Account confirmation");
-    }
-
-    @KafkaListener(topics = "change-password-topic")
-    public void consumeChangePasswordConfirmation(AuthConfirmation authConfirmation) throws MessagingException {
-        log.info("Consuming records from topic: change-password-topic");
-        notificationService.sendEmail(NotificationType.CHANGE_PASSWORD_CONFIRMATION, LocalDateTime.now(), authConfirmation);
-        emailService.sendAuthEmail(authConfirmation, "change-password-confirmation", "Change password confirmation");
-    }
 
     @KafkaListener(topics = "confirm-reservation-topic")
     public void consumeConfirmReservation(ReservationKafka reservationKafka) throws MessagingException {
