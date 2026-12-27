@@ -3,7 +3,6 @@ package com.omar.hotel_reservation.unit.service;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.ReservationClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.clients.UserClient;
 import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
@@ -13,13 +12,14 @@ import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentMethod;
 import com.omar.hotel_reservation.entities.PaymentStatus;
 import com.omar.hotel_reservation.exceptions.BusinessException;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.PaymentConfirmationProducer;
 import com.omar.hotel_reservation.kafka.PaymentRefundProducer;
 import com.omar.hotel_reservation.mappers.PaymentMapper;
 import com.omar.hotel_reservation.repositories.PaymentRepository;
 import com.omar.hotel_reservation.services.PaymentService;
-import com.omar.hotel_reservation.services.SystemTokenService;
 import com.omar.hotel_reservation.utils.*;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
@@ -40,6 +41,10 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
+
+    private static final AuthenticatedUser USER = new AuthenticatedUser(UUID.randomUUID(), "Ana", "Silva", "ana@example.com", false);
+
+    private static final AuthenticatedUser ANOTHER_USER = new AuthenticatedUser(UUID.randomUUID(), "Bia", "Souza", "bia@example.com", false);
 
     @InjectMocks
     private PaymentService paymentService;
@@ -54,13 +59,7 @@ class PaymentServiceTest {
     private RoomClient roomClient;
 
     @Mock
-    private UserClient userClient;
-
-    @Mock
     private HotelClient hotelClient;
-
-    @Mock
-    private SystemTokenService systemTokenService;
 
     @Mock
     private PaymentConfirmationProducer paymentConfirmationProducer;
@@ -73,8 +72,6 @@ class PaymentServiceTest {
 
     @BeforeEach
     void setup(){
-        lenient().when(userClient.findUserById(eq(1L), any())).thenReturn(Optional.of(
-                new UserResponseDTO(1L, "Ana", "Silva", "ana@example.com", UserRole.USER, true)));
         lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
@@ -87,7 +84,7 @@ class PaymentServiceTest {
     void reservationPayment_ConfirmsReservation_WhenReservationIsPending() {
         mockReservation(ReservationStatus.PENDING);
 
-        assertThat(paymentService.reservationPayment(createRequest()).status()).isEqualTo(PaymentStatus.COMPLETED);
+        assertThat(paymentService.reservationPayment(createRequest(), USER).status()).isEqualTo(PaymentStatus.COMPLETED);
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
                 reservation.status() == ReservationStatus.CONFIRMED));
         verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.OCCUPIED));
@@ -99,7 +96,7 @@ class PaymentServiceTest {
         mockReservation(ReservationStatus.CONFIRMED);
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.reservationPayment(createRequest()));
+                .isThrownBy(() -> paymentService.reservationPayment(createRequest(), USER));
         verify(paymentRepository, never()).save(any());
     }
 
@@ -110,7 +107,7 @@ class PaymentServiceTest {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
         mockReservation(ReservationStatus.CONFIRMED);
 
-        paymentService.refundPayment(new RefundRequestDTO(1L, 1L));
+        paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
@@ -124,13 +121,34 @@ class PaymentServiceTest {
         mockReservation(ReservationStatus.CONFIRMED);
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L)));
+                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
+    }
+
+    @Test
+    @DisplayName("reservationPayment throws EntityNotFoundException when reservation belongs to another user")
+    void reservationPayment_ThrowsEntityNotFoundException_WhenReservationBelongsToAnotherUser() {
+        mockReservation(ReservationStatus.PENDING);
+
+        assertThatExceptionOfType(EntityNotFoundException.class)
+                .isThrownBy(() -> paymentService.reservationPayment(createRequest(), ANOTHER_USER));
+
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("refundPayment throws EntityNotFoundException when payment belongs to another user")
+    void refundPayment_ThrowsEntityNotFoundException_WhenPaymentBelongsToAnotherUser() {
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
+
+        assertThatExceptionOfType(EntityNotFoundException.class)
+                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), ANOTHER_USER));
     }
 
     private void mockReservation(ReservationStatus status){
         LocalDate checkIn = LocalDate.now().plusDays(10);
         when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
-                new ReservationResponseDTO(1L, 1L, 1L, 1L, checkIn, checkIn.plusDays(2), null, null, status)));
+                new ReservationResponseDTO(1L, 1L, 1L, USER.id(), checkIn, checkIn.plusDays(2), null, null, status,
+                        new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
     }
 
     private PaymentRequestDTO createRequest(){
@@ -138,6 +156,6 @@ class PaymentServiceTest {
     }
 
     private Payment createPayment(Long reservationId){
-        return Payment.builder().id(1L).reservationId(reservationId).userId(1L).status(PaymentStatus.COMPLETED).build();
+        return Payment.builder().id(1L).reservationId(reservationId).userId(USER.id()).status(PaymentStatus.COMPLETED).build();
     }
 }

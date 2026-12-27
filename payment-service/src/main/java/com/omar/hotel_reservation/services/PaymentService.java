@@ -3,7 +3,6 @@ package com.omar.hotel_reservation.services;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.ReservationClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.clients.UserClient;
 import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
@@ -12,6 +11,7 @@ import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentStatus;
 import com.omar.hotel_reservation.exceptions.BusinessException;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.PaymentConfirmationProducer;
 import com.omar.hotel_reservation.kafka.PaymentKafka;
 import com.omar.hotel_reservation.kafka.PaymentRefundProducer;
@@ -34,18 +34,15 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final ReservationClient reservationClient;
     private final RoomClient roomClient;
-    private final UserClient userClient;
     private final HotelClient hotelClient;
-    private final SystemTokenService systemTokenService;
     private final PaymentMapper mapper;
     private final PaymentConfirmationProducer paymentConfirmationProducer;
     private final PaymentRefundProducer paymentRefundProducer;
 
     @Transactional
-    public PaymentResponseDTO reservationPayment(PaymentRequestDTO paymentRequestDTO) {
-        ReservationResponseDTO reservationResponseDTO = validateReservation(paymentRequestDTO.reservationId());
+    public PaymentResponseDTO reservationPayment(PaymentRequestDTO paymentRequestDTO, AuthenticatedUser user) {
+        ReservationResponseDTO reservationResponseDTO = validateReservation(paymentRequestDTO.reservationId(), user);
         RoomResponseDTO roomResponseDTO = validateRoom(reservationResponseDTO.roomId());
-        UserResponseDTO userResponseDTO = validateUser(reservationResponseDTO.userId());
         HotelResponseDTO hotelResponseDTO = validateHotel(roomResponseDTO.hotelId());
         if (reservationResponseDTO.status() != ReservationStatus.PENDING){
             throw new BusinessException(String.format("Reservation with id %d is not able to be payed", reservationResponseDTO.id()));
@@ -57,12 +54,12 @@ public class PaymentService {
         payment.setPaymentDate(LocalDateTime.now());
         payment.setStatus(PaymentStatus.COMPLETED);
         Payment paymentSaved = paymentRepository.save(payment);
-        updateReservation(reservationResponseDTO, reservationResponseDTO.userId(), ReservationStatus.CONFIRMED);
+        updateReservation(reservationResponseDTO, ReservationStatus.CONFIRMED);
         updateRoom(roomResponseDTO, RoomStatus.OCCUPIED);
         paymentConfirmationProducer.sendPaymentConfirmation(new PaymentKafka(
-                userResponseDTO.firstName(),
-                userResponseDTO.lastName(),
-                userResponseDTO.email(),
+                reservationResponseDTO.guest().firstName(),
+                reservationResponseDTO.guest().lastName(),
+                reservationResponseDTO.guest().email(),
                 payment.getPaymentMethod(),
                 payment.getAmount(),
                 payment.getCurrency(),
@@ -74,12 +71,12 @@ public class PaymentService {
     }
 
     @Transactional
-    public void refundPayment(RefundRequestDTO refundRequestDTO) {
+    public void refundPayment(RefundRequestDTO refundRequestDTO, AuthenticatedUser user) {
         Payment payment = paymentRepository.findById(refundRequestDTO.paymentId())
+                .filter(found -> user.canAccess(found.getUserId()))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Payment with id: %d, not found", refundRequestDTO.paymentId())));
-        ReservationResponseDTO reservationResponseDTO = validateReservation(refundRequestDTO.reservationId());
+        ReservationResponseDTO reservationResponseDTO = validateReservation(refundRequestDTO.reservationId(), user);
         RoomResponseDTO roomResponseDTO = validateRoom(reservationResponseDTO.roomId());
-        UserResponseDTO userResponseDTO = validateUser(reservationResponseDTO.userId());
         HotelResponseDTO hotelResponseDTO = validateHotel(roomResponseDTO.hotelId());
         if (!Objects.equals(payment.getReservationId(), refundRequestDTO.reservationId())){
             throw new BusinessException(String.format("Reservation with id %d doesn't belong to payment with id %d", refundRequestDTO.reservationId(), refundRequestDTO.paymentId()));
@@ -87,12 +84,12 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.REFUNDED);
         payment.setRefundDate(LocalDateTime.now());
         paymentRepository.save(payment);
-        updateReservation(reservationResponseDTO, payment.getUserId() ,ReservationStatus.CANCELLED);
+        updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
         updateRoom(roomResponseDTO, RoomStatus.AVAILABLE);
         paymentRefundProducer.sendPaymentRefund(new PaymentKafka(
-                userResponseDTO.firstName(),
-                userResponseDTO.lastName(),
-                userResponseDTO.email(),
+                reservationResponseDTO.guest().firstName(),
+                reservationResponseDTO.guest().lastName(),
+                reservationResponseDTO.guest().email(),
                 payment.getPaymentMethod(),
                 payment.getAmount(),
                 payment.getCurrency(),
@@ -112,23 +109,17 @@ public class PaymentService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
     }
 
-    private UserResponseDTO validateUser(Long userId){
-        return userClient.findUserById(userId, systemTokenService.generateToken())
-                .orElseThrow(() -> new EntityNotFoundException(String.format("User with id: %d, not found", userId)));
-    }
-
-    private ReservationResponseDTO validateReservation(Long reservationId){
+    private ReservationResponseDTO validateReservation(Long reservationId, AuthenticatedUser user){
         return reservationClient.findReservationById(reservationId)
+                .filter(reservation -> user.canAccess(reservation.userId()))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", reservationId)));
     }
 
-    private void updateReservation(ReservationResponseDTO reservationResponseDTO,
-                                   Long userId, ReservationStatus status){
+    private void updateReservation(ReservationResponseDTO reservationResponseDTO, ReservationStatus status){
         reservationClient.updateReservation(new ReservationRequestDTO(
                 reservationResponseDTO.id(),
                 reservationResponseDTO.hotelId(),
                 reservationResponseDTO.roomId(),
-                userId,
                 reservationResponseDTO.checkInDate(),
                 reservationResponseDTO.checkOutDate(),
                 status

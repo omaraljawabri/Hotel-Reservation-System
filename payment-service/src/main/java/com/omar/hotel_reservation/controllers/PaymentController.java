@@ -4,8 +4,10 @@ import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
 import com.omar.hotel_reservation.dtos.response.PaymentResponseDTO;
 import com.omar.hotel_reservation.handler.ErrorMessage;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.services.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,8 +44,9 @@ public class PaymentController {
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<PaymentResponseDTO> reservationPayment(@RequestBody @Valid PaymentRequestDTO paymentRequestDTO){
-        return ResponseEntity.ok(paymentService.reservationPayment(paymentRequestDTO));
+    public ResponseEntity<PaymentResponseDTO> reservationPayment(@RequestBody @Valid PaymentRequestDTO paymentRequestDTO,
+                                                                 @Parameter(hidden = true) JwtAuthenticationToken authentication){
+        return ResponseEntity.ok(paymentService.reservationPayment(paymentRequestDTO, AuthenticatedUser.from(authentication)));
     }
 
     @Operation(summary = "This endpoint is responsible for refund a payment",
@@ -59,8 +63,9 @@ public class PaymentController {
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
     @PostMapping(value = "/refund", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> refundPayment(@RequestBody @Valid RefundRequestDTO refundRequestDTO){
-        paymentService.refundPayment(refundRequestDTO);
+    public ResponseEntity<Void> refundPayment(@RequestBody @Valid RefundRequestDTO refundRequestDTO,
+                                              @Parameter(hidden = true) JwtAuthenticationToken authentication){
+        paymentService.refundPayment(refundRequestDTO, AuthenticatedUser.from(authentication));
         return ResponseEntity.ok().build();
     }
 }
