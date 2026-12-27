@@ -147,10 +147,13 @@ SYSTEM_TOKEN="$(jq -r .token <<< "$BODY")"
 request 201 POST /hotel "$SYSTEM_TOKEN" \
     '{"name": "Smoke Hotel", "country": "Brasil", "state": "GO", "city": "Goiânia", "status": "ACTIVE"}'
 HOTEL_ID="$(jq -r .id <<< "$BODY")"
+request 404 POST /room "$SYSTEM_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
 PAID_ROOM="$(create_room 101)"
 CANCELLED_ROOM="$(create_room 102)"
 
 step "Reservando e pagando"
+request 404 POST /reservation "$USER_TOKEN" "$(jq -n --argjson user "$USER_ID" --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
+    '{hotelId: 0, roomId: 0, userId: $user, checkInDate: $in, checkOutDate: $out}')"
 PAID_RESERVATION="$(create_reservation "$PAID_ROOM")"
 assert_reservation "$PAID_RESERVATION" PENDING
 assert_room "$PAID_ROOM" RESERVED
