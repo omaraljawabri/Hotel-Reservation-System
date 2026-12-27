@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -81,6 +82,10 @@ public class PaymentService {
         if (!Objects.equals(payment.getReservationId(), refundRequestDTO.reservationId())){
             throw new BusinessException(String.format("Reservation with id %d doesn't belong to payment with id %d", refundRequestDTO.reservationId(), refundRequestDTO.paymentId()));
         }
+        boolean isCancelled = reservationResponseDTO.status() == ReservationStatus.CANCELLED;
+        if (!isCancelled && !reservationResponseDTO.checkInDate().isAfter(LocalDate.now())){
+            throw new BusinessException("Your reservation time has already started, you can no longer refund the payment");
+        }
         if (payment.getStatus() != PaymentStatus.COMPLETED){
             throw new BusinessException(String.format("Payment with id %d is not able to be refunded", payment.getId()));
         }
@@ -88,7 +93,7 @@ public class PaymentService {
         payment.setRefundDate(LocalDateTime.now());
         paymentRepository.save(payment);
         // A cancelled reservation has already released the room, which may belong to another guest by now
-        if (reservationResponseDTO.status() != ReservationStatus.CANCELLED){
+        if (!isCancelled){
             updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
             updateRoom(roomResponseDTO, RoomStatus.AVAILABLE);
         }

@@ -171,8 +171,23 @@ class PaymentServiceTest {
         verify(roomClient, never()).updateRoom(any());
     }
 
+    @Test
+    @DisplayName("refundPayment throws BusinessException and keeps the room when the stay has already started")
+    void refundPayment_ThrowsBusinessException_WhenStayHasStarted() {
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
+        mockReservation(ReservationStatus.CONFIRMED, LocalDate.now());
+
+        assertThatExceptionOfType(BusinessException.class)
+                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
+
+        verify(roomClient, never()).updateRoom(any());
+    }
+
     private void mockReservation(ReservationStatus status){
-        LocalDate checkIn = LocalDate.now().plusDays(10);
+        mockReservation(status, LocalDate.now().plusDays(10));
+    }
+
+    private void mockReservation(ReservationStatus status, LocalDate checkIn){
         when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
                 new ReservationResponseDTO(1L, 1L, 1L, USER.id(), checkIn, checkIn.plusDays(2), null, null, status,
                         new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
