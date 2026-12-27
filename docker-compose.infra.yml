@@ -102,6 +102,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 2m
+      start_interval: 5s
 
   mail-dev:
     image: maildev/maildev:2.2.1
