@@ -6,6 +6,8 @@ import com.omar.hotel_reservation.utils.Category;
 import com.omar.hotel_reservation.utils.Status;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -63,13 +65,14 @@ class RoomControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    @Test
-    @DisplayName("updateRoom changes only the fields that were sent when caller is a service")
-    void updateRoom_ChangesStatus_WhenCallerIsService() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "SERVICE"})
+    @DisplayName("updateRoom changes only the fields that were sent when caller is ADMIN or SERVICE")
+    void updateRoom_ChangesStatus_WhenCallerHasAccess(String role) throws Exception {
         when(hotelClient.findHotelById(anyLong())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null, null,
                 "Brasil", "GO", "Goiania", null, Status.ACTIVE, Category.FIVE_STAR)));
 
-        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken("SERVICE"))
+        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"id": 2, "status": "MAINTENANCE"}
                                 """))
