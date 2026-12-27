@@ -153,12 +153,12 @@ public class ReservationService {
     }
 
     private HotelResponseDTO validateHotel(Long hotelId){
-        return hotelClient.findHotelById(hotelId, systemTokenService.generateToken())
+        return hotelClient.findHotelById(hotelId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
     }
 
     private RoomResponseDTO validateRoom(Long roomId){
-        return roomClient.findRoomById(roomId, systemTokenService.generateToken())
+        return roomClient.findRoomById(roomId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomId)));
     }
 
@@ -170,7 +170,7 @@ public class ReservationService {
                 roomResponseDTO.capacity(),
                 roomResponseDTO.type(),
                 status
-        ), systemTokenService.generateToken());
+        ));
     }
 
     private List<UserReservationResponseDTO> forEachReservation(List<Reservation> reservations){

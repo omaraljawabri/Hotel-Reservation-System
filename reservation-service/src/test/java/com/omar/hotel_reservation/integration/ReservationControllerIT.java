@@ -59,9 +59,9 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     void createReservation_PublishesTopic_WhenRoomIsAvailable() throws Exception {
         when(userClient.findUserById(eq(1L), any())).thenReturn(Optional.of(
                 new UserResponseDTO(1L, "Ana", "Silva", "ana@example.com", UserRole.USER, true)));
-        when(hotelClient.findHotelById(eq(1L), any())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null, null,
+        when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null, null,
                 "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
-        when(roomClient.findRoomById(eq(1L), any())).thenReturn(Optional.of(
+        when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE)));
         LocalDate checkIn = LocalDate.now().plusDays(10);
 

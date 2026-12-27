@@ -72,7 +72,7 @@ class ReservationServiceTest {
     void setup(){
         lenient().when(userClient.findUserById(eq(1L), any())).thenReturn(Optional.of(
                 new UserResponseDTO(1L, "Ana", "Silva", "ana@example.com", UserRole.USER, true)));
-        lenient().when(hotelClient.findHotelById(eq(1L), any())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
+        lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(repository.save(any(Reservation.class))).then(returnsFirstArg());
     }
@@ -83,7 +83,7 @@ class ReservationServiceTest {
         mockRoom(1L, RoomStatus.AVAILABLE);
 
         assertThat(reservationService.createReservation(createRequest()).status()).isEqualTo(Status.PENDING);
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.RESERVED), any());
+        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.RESERVED));
     }
 
     @Test
@@ -115,7 +115,7 @@ class ReservationServiceTest {
         reservationService.cancelReservation(1L, 1L);
 
         assertThat(reservation.getStatus()).isEqualTo(Status.CANCELLED);
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.AVAILABLE), any());
+        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.AVAILABLE));
     }
 
     @Test
@@ -128,7 +128,7 @@ class ReservationServiceTest {
     }
 
     private void mockRoom(Long hotelId, RoomStatus status){
-        when(roomClient.findRoomById(eq(1L), any())).thenReturn(Optional.of(
+        when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, hotelId, 2, RoomType.DOUBLE, status)));
     }
 
