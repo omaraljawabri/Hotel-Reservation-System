@@ -17,7 +17,7 @@ public abstract class AbstractIntegrationTest {
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17.12-alpine");
 
     @ServiceConnection
-    static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
+    static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.4.0");
 
     static {
         postgres.start();

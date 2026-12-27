@@ -11,10 +11,10 @@ import org.testcontainers.mongodb.MongoDBContainer;
 public abstract class AbstractIntegrationTest {
 
     @ServiceConnection
-    static final MongoDBContainer mongodb = new MongoDBContainer("mongo:8.0.40");
+    static final MongoDBContainer mongodb = new MongoDBContainer("mongo:8.3.18");
 
     @ServiceConnection
-    static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
+    static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.4.0");
 
     static {
         mongodb.start();
