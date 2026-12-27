@@ -157,6 +157,8 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].checkInDate").value("2025-02-01"));
         mockMvc.perform(get(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("USER")))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(head(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("USER")))
+                .andExpect(status().isForbidden());
     }
 
     private UUID callerId(String caller){

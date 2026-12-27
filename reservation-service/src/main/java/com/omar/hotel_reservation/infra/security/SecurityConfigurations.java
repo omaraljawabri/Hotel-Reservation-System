@@ -44,7 +44,7 @@ public class SecurityConfigurations {
                         .requestMatchers(AUTH_WHITE_LIST).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/reservation/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/reservation").hasAnyRole("ADMIN", "SERVICE")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/reservation/user/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/reservation/user/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
