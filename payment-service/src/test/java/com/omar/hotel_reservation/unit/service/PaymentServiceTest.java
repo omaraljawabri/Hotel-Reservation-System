@@ -76,7 +76,7 @@ class PaymentServiceTest {
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED)));
-        lenient().when(paymentRepository.save(any(Payment.class))).then(returnsFirstArg());
+        lenient().when(paymentRepository.saveAndFlush(any(Payment.class))).then(returnsFirstArg());
         lenient().when(paymentRepository.refund(eq(1L), any())).thenReturn(1);
     }
 
@@ -98,7 +98,7 @@ class PaymentServiceTest {
 
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> paymentService.reservationPayment(createRequest(), USER));
-        verify(paymentRepository, never()).save(any());
+        verify(paymentRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -132,7 +132,7 @@ class PaymentServiceTest {
         assertThatExceptionOfType(EntityNotFoundException.class)
                 .isThrownBy(() -> paymentService.reservationPayment(createRequest(), ANOTHER_USER));
 
-        verify(paymentRepository, never()).save(any());
+        verify(paymentRepository, never()).saveAndFlush(any());
     }
 
     @Test

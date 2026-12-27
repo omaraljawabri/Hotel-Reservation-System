@@ -21,6 +21,7 @@ import com.omar.hotel_reservation.utils.ReservationStatus;
 import com.omar.hotel_reservation.utils.RoomStatus;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,7 +55,7 @@ public class PaymentService {
         Payment payment = mapper.toPayment(paymentRequestDTO, reservationResponseDTO.userId());
         payment.setPaymentDate(LocalDateTime.now());
         payment.setStatus(PaymentStatus.COMPLETED);
-        Payment paymentSaved = paymentRepository.save(payment);
+        Payment paymentSaved = savePayment(payment);
         updateReservation(reservationResponseDTO, ReservationStatus.CONFIRMED);
         updateRoom(roomResponseDTO, RoomStatus.OCCUPIED);
         paymentConfirmationProducer.sendPaymentConfirmation(new PaymentKafka(
@@ -105,6 +106,15 @@ public class PaymentService {
                 hotelResponseDTO.name(),
                 roomResponseDTO.roomNumber()
         ));
+    }
+
+    // Written before the other services are called, so the unique index refuses a simultaneous payment
+    private Payment savePayment(Payment payment){
+        try {
+            return paymentRepository.saveAndFlush(payment);
+        } catch (DataIntegrityViolationException exception) {
+            throw new BusinessException(String.format("Reservation with id %d is already payed", payment.getReservationId()));
+        }
     }
 
     private RoomResponseDTO validateRoom(Long roomId){

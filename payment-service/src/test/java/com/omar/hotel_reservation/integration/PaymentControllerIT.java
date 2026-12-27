@@ -103,6 +103,20 @@ class PaymentControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().is(status));
     }
 
+    @Test
+    @DisplayName("reservationPayment is accepted only once when requests arrive at the same time")
+    void reservationPayment_PaysOnce_WhenRequestsAreSimultaneous() throws Exception {
+        mockClients(ReservationStatus.PENDING);
+
+        List<Integer> statuses = performAtTheSameTime(() -> mockMvc.perform(post(ROOT_URL)
+                .header("Authorization", bearerToken("USER")).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                        """.formatted(RESERVATION_ID))).andReturn().getResponse().getStatus());
+
+        assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 400);
+        assertThat(repository.count()).isEqualTo(1);
+    }
+
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource({"USER, 404", "ADMIN, 200", "SERVICE, 403"})
     @DisplayName("refundPayment is denied to other users and to services")
