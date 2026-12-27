@@ -77,6 +77,7 @@ class PaymentServiceTest {
         lenient().when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED)));
         lenient().when(paymentRepository.save(any(Payment.class))).then(returnsFirstArg());
+        lenient().when(paymentRepository.refund(eq(1L), any())).thenReturn(1);
     }
 
     @Test
@@ -103,13 +104,12 @@ class PaymentServiceTest {
     @Test
     @DisplayName("refundPayment refunds the payment and cancels the reservation")
     void refundPayment_CancelsReservation_WhenPaymentBelongsToReservation() {
-        Payment payment = createPayment(1L);
-        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CONFIRMED);
 
         paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
 
-        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        verify(paymentRepository).refund(eq(1L), any());
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
                 reservation.status() == ReservationStatus.CANCELLED));
     }
@@ -147,9 +147,8 @@ class PaymentServiceTest {
     @Test
     @DisplayName("refundPayment throws BusinessException and keeps the room when payment is already refunded")
     void refundPayment_ThrowsBusinessException_WhenPaymentIsRefunded() {
-        Payment payment = createPayment(1L);
-        payment.setStatus(PaymentStatus.REFUNDED);
-        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
+        when(paymentRepository.refund(eq(1L), any())).thenReturn(0);
         mockReservation(ReservationStatus.CANCELLED);
 
         assertThatExceptionOfType(BusinessException.class)
@@ -161,13 +160,12 @@ class PaymentServiceTest {
     @Test
     @DisplayName("refundPayment refunds and keeps the room when reservation was already cancelled")
     void refundPayment_KeepsRoom_WhenReservationIsCancelled() {
-        Payment payment = createPayment(1L);
-        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CANCELLED);
 
         paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
 
-        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        verify(paymentRepository).refund(eq(1L), any());
         verify(roomClient, never()).updateRoom(any());
     }
 

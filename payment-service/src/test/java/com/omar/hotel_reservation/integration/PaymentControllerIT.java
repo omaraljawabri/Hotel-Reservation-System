@@ -14,6 +14,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,10 +28,16 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.USER_ID;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
@@ -43,11 +50,18 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
     private static final String ROOT_URL = "/api/v1/payment";
 
+    private static final Long RESERVATION_ID = 1L;
+
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private PaymentRepository repository;
+
+    @BeforeEach
+    void setup(){
+        repository.deleteAll();
+    }
 
     @MockitoBean
     private ReservationClient reservationClient;
@@ -61,12 +75,12 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("reservationPayment saves the payment and publishes the confirmation topic")
     void reservationPayment_PublishesTopic_WhenReservationIsPending() throws Exception {
-        mockClients();
+        mockClients(ReservationStatus.PENDING);
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": 1, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
-                                """))
+                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                """.formatted(RESERVATION_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
@@ -77,47 +91,71 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"USER, 404", "SERVICE, 403"})
+    @CsvSource({"USER, 404", "ADMIN, 200", "SERVICE, 403"})
     @DisplayName("reservationPayment is denied to other users and to services")
-    void reservationPayment_IsDenied_WhenCallerIsNotTheOwner(String role, int status) throws Exception {
-        mockClients();
+    void reservationPayment_ReturnsPayment_WhenCallerHasAccess(String role, int status) throws Exception {
+        mockClients(ReservationStatus.PENDING);
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken(UUID.randomUUID(), role))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": 1, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
-                                """))
+                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                """.formatted(RESERVATION_ID)))
                 .andExpect(status().is(status));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"USER, 404", "ADMIN, 200", "SERVICE, 403"})
+    @DisplayName("refundPayment is denied to other users and to services")
+    void refundPayment_RefundsPayment_WhenCallerHasAccess(String role, int status) throws Exception {
+        mockClients(ReservationStatus.CONFIRMED);
+
+        assertThat(refund(savePayment(), bearerToken(UUID.randomUUID(), role))).isEqualTo(status);
     }
 
     @Test
-    @DisplayName("refundPayment is allowed once to the owner and answers 404 to other users")
-    void refundPayment_RefundsOnce_WhenUserIsOwner() throws Exception {
-        mockClients();
-        Long id = repository.save(Payment.builder().reservationId(1L).userId(USER_ID).amount(BigDecimal.TEN).currency("BRL")
+    @DisplayName("refundPayment is accepted only once when requests arrive at the same time")
+    void refundPayment_RefundsOnce_WhenRequestsAreSimultaneous() throws Exception {
+        mockClients(ReservationStatus.CONFIRMED);
+        Long id = savePayment();
+
+        List<Integer> statuses = performAtTheSameTime(() -> refund(id, bearerToken("USER")));
+
+        assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 400);
+    }
+
+    private Long savePayment(){
+        return repository.save(Payment.builder().reservationId(RESERVATION_ID).userId(USER_ID).amount(BigDecimal.TEN).currency("BRL")
                 .paymentDate(LocalDateTime.now()).paymentMethod(PaymentMethod.CREDIT_CARD).status(PaymentStatus.COMPLETED).build()).getId();
-
-        refund(id, UUID.randomUUID(), 404);
-        refund(id, USER_ID, 200);
-        refund(id, USER_ID, 400);
     }
 
-    private void refund(Long id, UUID userId, int status) throws Exception {
-        mockMvc.perform(post(ROOT_URL + "/refund").header("Authorization", bearerToken(userId, "USER"))
-                        .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"paymentId": %d, "reservationId": 1}
-                                """.formatted(id)))
-                .andExpect(status().is(status));
+    private int refund(Long id, String token) throws Exception {
+        return mockMvc.perform(post(ROOT_URL + "/refund").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"paymentId": %d, "reservationId": %d}
+                        """.formatted(id, RESERVATION_ID))).andReturn().getResponse().getStatus();
     }
 
-    private void mockClients(){
+    private List<Integer> performAtTheSameTime(Callable<Integer> request) throws Exception {
+        try (ExecutorService executor = Executors.newFixedThreadPool(5)) {
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> response : executor.invokeAll(Collections.nCopies(5, request))) {
+                statuses.add(response.get());
+            }
+            return statuses;
+        }
+    }
+
+    private void mockClients(ReservationStatus status){
         LocalDate checkIn = LocalDate.now().plusDays(10);
-        when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
-                new ReservationResponseDTO(1L, 1L, 1L, USER_ID, checkIn, checkIn.plusDays(2), null, null, ReservationStatus.PENDING,
+        when(reservationClient.findReservationById(RESERVATION_ID)).thenReturn(Optional.of(
+                new ReservationResponseDTO(RESERVATION_ID, 1L, 1L, USER_ID, checkIn, checkIn.plusDays(2), null, null, status,
                         new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
         when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
-        when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
-                new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED)));
+        when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {
+            Thread.sleep(200);
+            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED));
+        });
     }
 
     private ConsumerRecord<String, String> consume(String topic){

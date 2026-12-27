@@ -86,12 +86,9 @@ public class PaymentService {
         if (!isCancelled && !reservationResponseDTO.checkInDate().isAfter(LocalDate.now())){
             throw new BusinessException("Your reservation time has already started, you can no longer refund the payment");
         }
-        if (payment.getStatus() != PaymentStatus.COMPLETED){
+        if (paymentRepository.refund(payment.getId(), LocalDateTime.now()) == 0){
             throw new BusinessException(String.format("Payment with id %d is not able to be refunded", payment.getId()));
         }
-        payment.setStatus(PaymentStatus.REFUNDED);
-        payment.setRefundDate(LocalDateTime.now());
-        paymentRepository.save(payment);
         // A cancelled reservation has already released the room, which may belong to another guest by now
         if (!isCancelled){
             updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
