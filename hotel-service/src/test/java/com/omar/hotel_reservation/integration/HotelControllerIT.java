@@ -3,6 +3,8 @@ package com.omar.hotel_reservation.integration;
 import com.omar.hotel_reservation.utils.TokenUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,6 +41,17 @@ class HotelControllerIT extends AbstractIntegrationTest {
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content(HOTEL))
                 .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"USER, 403", "SERVICE, 403", "ADMIN, 200"})
+    @DisplayName("updateHotel is allowed only to ADMIN")
+    void updateHotel_UpdatesHotel_WhenUserIsAdmin(String role, int status) throws Exception {
+        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"id": 2, "name": "Updated"}
+                                """))
+                .andExpect(status().is(status));
     }
 
     @Test
