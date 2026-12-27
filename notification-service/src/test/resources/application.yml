@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: notification-service
+  config:
+    import:
+      - file:../config-service/src/main/resources/configurations/application.yml
+      - file:../config-service/src/main/resources/configurations/notification-service.yml
+  cloud:
+    config:
+      enabled: false
+eureka:
+  client:
+    enabled: false
+MONGO_USERNAME: test
+MONGO_PASSWORD: test
