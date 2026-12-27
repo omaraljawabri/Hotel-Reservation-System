@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: reservation-service
+  config:
+    import:
+      - file:../config-service/src/main/resources/configurations/application.yml
+      - file:../config-service/src/main/resources/configurations/reservation-service.yml
+  cloud:
+    config:
+      enabled: false
+eureka:
+  client:
+    enabled: false
+AUTH_TOKEN_SECRET: segredo-usado-somente-nos-testes
+DB_USERNAME: test
+DB_PASSWORD: test
+SYSTEM_TOKEN_EMAIL: system@hotel-reservation.local
+SYSTEM_TOKEN_PASSWORD: test
