@@ -1,10 +1,13 @@
 package com.omar.hotel_reservation.integration;
 
+import com.omar.hotel_reservation.utils.TokenUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -36,6 +39,20 @@ class HotelControllerIT extends AbstractIntegrationTest {
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content(HOTEL))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("createHotel returns 401 when token is missing, from another issuer or for another audience")
+    void createHotel_ReturnsUnauthorized_WhenTokenIsNotValid() throws Exception {
+        mockMvc.perform(post(ROOT_URL).contentType(MediaType.APPLICATION_JSON).content(HOTEL))
+                .andExpect(status().isUnauthorized());
+        for (String token : List.of(
+                bearerToken(TokenUtils.USER_ID, "ADMIN", "http://localhost:8081/realms/master", TokenUtils.AUDIENCE),
+                bearerToken(TokenUtils.USER_ID, "ADMIN", TokenUtils.ISSUER, "account"))) {
+            mockMvc.perform(post(ROOT_URL).header("Authorization", token)
+                            .contentType(MediaType.APPLICATION_JSON).content(HOTEL))
+                    .andExpect(status().isUnauthorized());
+        }
     }
 
     @Test
