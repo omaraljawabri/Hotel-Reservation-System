@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: gateway-service
+  config:
+    import:
+      - file:../config-service/src/main/resources/configurations/application.yml
+      - file:../config-service/src/main/resources/configurations/gateway-service.yml
+  cloud:
+    config:
+      enabled: false
+eureka:
+  client:
+    enabled: false
+AUTH_TOKEN_SECRET: segredo-usado-somente-nos-testes
