@@ -21,3 +21,12 @@ system:
   token:
     email: ${SYSTEM_TOKEN_EMAIL}
     password: ${SYSTEM_TOKEN_PASSWORD}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

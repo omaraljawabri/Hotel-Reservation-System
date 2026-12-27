@@ -10,3 +10,12 @@ spring:
           search-locations: classpath:/configurations
 server:
   port: 9999
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -37,7 +37,7 @@ public class SecurityConfigurations {
             "/swagger-ui/**",
             "/v2/api-docs/**",
             "/swagger-resources/**",
-            "/api/v1/hotel/health"
+            "/actuator/health/**"
     };
 
     @Bean
