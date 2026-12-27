@@ -4,23 +4,27 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-for command in curl jq docker; do
+for command in curl jq openssl; do
     command -v "$command" > /dev/null || { echo "Comando necessário não encontrado: $command" >&2; exit 1; }
 done
 
 [ -f .env ] || { echo "Arquivo .env não encontrado. Execute: cp .env.example .env" >&2; exit 1; }
 
 env_value() {
-    grep -E "^$1=" .env | tail -1 | cut -d= -f2-
+    grep -E "^$1=" .env | tail -1 | cut -d= -f2- || true
 }
 
 API="http://localhost:8080/api/v1"
 MAIL_API="http://localhost:1080/email"
 WAIT_SECONDS="${WAIT_SECONDS:-120}"
-SYSTEM_EMAIL="$(env_value SYSTEM_TOKEN_EMAIL)"
-SYSTEM_PASSWORD="$(env_value SYSTEM_TOKEN_PASSWORD)"
-APP_BASE_URL="$(env_value APP_BASE_URL)"
-APP_BASE_URL="${APP_BASE_URL:-http://localhost:8080}"
+ADMIN_EMAIL="$(env_value ADMIN_EMAIL)"
+ADMIN_PASSWORD="$(env_value ADMIN_PASSWORD)"
+REALM_URL="http://localhost:8081/realms/hotel-reservation"
+CLIENT_ID="hotel-reservation-swagger"
+CODE_VERIFIER="$(openssl rand -hex 32)"
+CODE_CHALLENGE="$(printf %s "$CODE_VERIFIER" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=')"
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
 
 USER_EMAIL="smoke-$(date +%s)-$$@hotel-reservation.local"
 USER_PASSWORD="smoke-password"
@@ -83,25 +87,62 @@ find_email() {
     fail "e-mail \"$1\" não chegou para $USER_EMAIL"
 }
 
-login() {
-    jq -n --arg email "$1" --arg password "$2" '{email: $email, password: $password}'
+form_action() {
+    grep -oE 'action="[^"]+"' | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g' || true
 }
 
+# open_form COOKIES [PARÂMETRO]: abre a página do Keycloak e imprime o endereço de envio do formulário
+open_form() {
+    curl -sL --max-time 30 -b "$1" -c "$1" -G "$REALM_URL/protocol/openid-connect/auth" \
+        -d client_id="$CLIENT_ID" -d response_type=code -d scope=openid ${2:+-d "$2"} \
+        --data-urlencode redirect_uri="$REDIRECT_URI" \
+        -d code_challenge="$CODE_CHALLENGE" -d code_challenge_method=S256 | form_action
+}
+
+# register E-MAIL SENHA: o Keycloak só pede a senha depois que o e-mail é confirmado
 register() {
-    jq -n --arg email "$1" --arg password "$2" --arg role "$3" \
-        '{firstName: "Smoke", lastName: "Test", email: $email, password: $password, role: $role}'
+    local cookies="$WORK_DIR/register" action link
+    action="$(open_form "$cookies" prompt=create)"
+    [ -n "$action" ] || fail "o Keycloak não mostrou o formulário de cadastro"
+    curl -sL --max-time 30 -o /dev/null -b "$cookies" -c "$cookies" "$action" \
+        --data-urlencode email="$1" -d firstName=Smoke -d lastName=Test
+    link="$(find_email "Verify email" | grep -oE 'http[^"]+action-token[^"]+' | head -1 | sed 's/&amp;/\&/g' || true)"
+    [ -n "$link" ] || fail "o e-mail de confirmação não tem o link"
+    action="$(curl -sL --max-time 30 -b "$cookies" -c "$cookies" "$link" | form_action)"
+    [ -n "$action" ] || fail "o Keycloak não pediu a senha depois da confirmação do e-mail"
+    curl -s --max-time 30 -o /dev/null -b "$cookies" -c "$cookies" "$action" \
+        --data-urlencode password-new="$2" --data-urlencode password-confirm="$2"
+}
+
+# login E-MAIL SENHA: imprime o token de acesso
+login() {
+    local cookies action location code
+    cookies="$(mktemp -p "$WORK_DIR")"
+    action="$(open_form "$cookies")"
+    [ -n "$action" ] || fail "o Keycloak não mostrou o formulário de login"
+    location="$(curl -s --max-time 30 -o /dev/null -w '%{redirect_url}' -b "$cookies" -c "$cookies" "$action" \
+        --data-urlencode username="$1" --data-urlencode password="$2")"
+    code="$(grep -oE '[?&]code=[^&]+' <<< "$location" | cut -d= -f2 || true)"
+    [ -n "$code" ] || fail "o login de $1 não retornou o código de autorização"
+    curl -s --max-time 30 "$REALM_URL/protocol/openid-connect/token" -d grant_type=authorization_code \
+        -d client_id="$CLIENT_ID" -d code="$code" -d code_verifier="$CODE_VERIFIER" \
+        --data-urlencode redirect_uri="$REDIRECT_URI" | jq -er .access_token || fail "o login de $1 não retornou o token"
+}
+
+has_role() {
+    jq -Rr 'split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | @base64d | fromjson | .realm_access.roles[]' <<< "$1" | grep -qx "$2"
 }
 
 create_room() {
-    request 201 POST /room "$SYSTEM_TOKEN" "$(jq -n --argjson hotel "$HOTEL_ID" --argjson number "$1" \
+    request 201 POST /room "$ADMIN_TOKEN" "$(jq -n --argjson hotel "$HOTEL_ID" --argjson number "$1" \
         '{roomNumber: $number, hotelId: $hotel, capacity: 2, type: "DOUBLE", status: "AVAILABLE"}')"
     jq -r .id <<< "$BODY"
 }
 
 create_reservation() {
     request 201 POST /reservation "$USER_TOKEN" "$(jq -n --argjson hotel "$HOTEL_ID" --argjson room "$1" \
-        --argjson user "$USER_ID" --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
-        '{hotelId: $hotel, roomId: $room, userId: $user, checkInDate: $in, checkOutDate: $out}')"
+        --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
+        '{hotelId: $hotel, roomId: $room, checkInDate: $in, checkOutDate: $out}')"
     jq -r .id <<< "$BODY"
 }
 
@@ -115,45 +156,52 @@ assert_room() {
     assert_field .status "$2" "status do quarto $1"
 }
 
-step "Aguardando o authentication-service"
-wait_for_route 200 GET "/user/exists/$SYSTEM_EMAIL"
+[ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ] || fail "defina ADMIN_EMAIL e ADMIN_PASSWORD no arquivo .env"
+
+step "Aguardando o Keycloak e o gateway"
+until curl -fs --max-time 5 -o /dev/null "$REALM_URL"; do
+    [ "$SECONDS" -lt "$WAIT_SECONDS" ] || fail "o Keycloak não respondeu em ${WAIT_SECONDS}s"
+    sleep 2
+done
+
+# O login usa o mesmo endereço de retorno do Swagger UI
+until REDIRECT_URI="$(curl -fs --max-time 5 http://localhost:8080/v3/api-docs/swagger-config | jq -er .oauth2RedirectUrl)"; do
+    [ "$SECONDS" -lt "$WAIT_SECONDS" ] || fail "o gateway não respondeu em ${WAIT_SECONDS}s"
+    sleep 2
+done
 
 step "Cadastrando o usuário e confirmando a conta pelo e-mail"
-request 201 POST /auth/register "" "$(register "$USER_EMAIL" "$USER_PASSWORD" USER)"
-EMAIL_HTML="$(find_email "Account confirmation")"
-CODE="$(grep -oE 'code=[0-9a-f-]{36}' <<< "$EMAIL_HTML" | head -1 | cut -d= -f2 || true)"
-[ -n "$CODE" ] || fail "o e-mail de confirmação não tem o código"
-grep -qF "$APP_BASE_URL/api/v1/auth/verify" <<< "$EMAIL_HTML" || fail "o link do e-mail não usa $APP_BASE_URL"
-request 200 GET "/auth/verify?code=$CODE"
-request 200 POST /auth/login "" "$(login "$USER_EMAIL" "$USER_PASSWORD")"
-USER_TOKEN="$(jq -r .token <<< "$BODY")"
-USER_ID="$(docker compose exec -T postgres-auth psql -U "$(env_value DB_USERNAME)" -d authentication-db -tAc \
-    "SELECT id FROM tb_users WHERE email = '$USER_EMAIL'")"
+register "$USER_EMAIL" "$USER_PASSWORD"
+USER_TOKEN="$(login "$USER_EMAIL" "$USER_PASSWORD")"
+has_role "$USER_TOKEN" USER || fail "o usuário cadastrado não tem o papel USER"
+! has_role "$USER_TOKEN" ADMIN || fail "o usuário cadastrado tem o papel ADMIN"
 
-step "Aguardando os demais serviços"
-for service in hotel room reservation; do
-    wait_for_route 200 GET "/$service/1" "$USER_TOKEN"
-done
+step "Aguardando os serviços"
+wait_for_route 200 GET /hotel/1 "$USER_TOKEN"
+wait_for_route 200 GET /room/1 "$USER_TOKEN"
+wait_for_route 200 GET /reservation/me "$USER_TOKEN"
 wait_for_route 404 POST /payment/refund "$USER_TOKEN" '{"paymentId": 0, "reservationId": 0}'
 
-step "Criando hotel e quartos com a conta de sistema"
-send GET "/user/exists/$SYSTEM_EMAIL"
-if [ "$BODY" != "true" ]; then
-    request 201 POST /auth/register "" "$(register "$SYSTEM_EMAIL" "$SYSTEM_PASSWORD" ADMIN)"
-    request 200 POST "/user/validate/$SYSTEM_EMAIL"
-fi
-request 200 POST /auth/login "" "$(login "$SYSTEM_EMAIL" "$SYSTEM_PASSWORD")"
-SYSTEM_TOKEN="$(jq -r .token <<< "$BODY")"
-request 201 POST /hotel "$SYSTEM_TOKEN" \
+step "Conferindo as permissões"
+request 401 GET /hotel/1
+request 403 POST /hotel "$USER_TOKEN" '{}'
+request 403 PUT /room "$USER_TOKEN" '{"id": 1, "status": "AVAILABLE"}'
+request 403 PUT /reservation "$USER_TOKEN" '{"id": 1, "status": "CONFIRMED"}'
+request 404 GET /reservation/1 "$USER_TOKEN"
+request 400 POST /reservation "$USER_TOKEN" '{}'
+
+step "Criando hotel e quartos com a conta de administração"
+ADMIN_TOKEN="$(login "$ADMIN_EMAIL" "$ADMIN_PASSWORD")"
+request 201 POST /hotel "$ADMIN_TOKEN" \
     '{"name": "Smoke Hotel", "country": "Brasil", "state": "GO", "city": "Goiânia", "status": "ACTIVE"}'
 HOTEL_ID="$(jq -r .id <<< "$BODY")"
-request 404 POST /room "$SYSTEM_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
+request 404 POST /room "$ADMIN_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
 PAID_ROOM="$(create_room 101)"
 CANCELLED_ROOM="$(create_room 102)"
 
 step "Reservando e pagando"
-request 404 POST /reservation "$USER_TOKEN" "$(jq -n --argjson user "$USER_ID" --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
-    '{hotelId: 0, roomId: 0, userId: $user, checkInDate: $in, checkOutDate: $out}')"
+request 404 POST /reservation "$USER_TOKEN" "$(jq -n --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
+    '{hotelId: 0, roomId: 0, checkInDate: $in, checkOutDate: $out}')"
 PAID_RESERVATION="$(create_reservation "$PAID_ROOM")"
 assert_reservation "$PAID_RESERVATION" PENDING
 assert_room "$PAID_ROOM" RESERVED
@@ -164,7 +212,8 @@ assert_room "$PAID_ROOM" OCCUPIED
 
 step "Reservando e cancelando"
 CANCELLED_RESERVATION="$(create_reservation "$CANCELLED_ROOM")"
-request 200 POST "/reservation/cancel/$CANCELLED_RESERVATION/$USER_ID" "$USER_TOKEN"
+request 200 POST "/reservation/cancel/$CANCELLED_RESERVATION" "$USER_TOKEN"
+request 400 POST "/reservation/cancel/$CANCELLED_RESERVATION" "$USER_TOKEN"
 assert_reservation "$CANCELLED_RESERVATION" CANCELLED
 assert_room "$CANCELLED_ROOM" AVAILABLE
 
