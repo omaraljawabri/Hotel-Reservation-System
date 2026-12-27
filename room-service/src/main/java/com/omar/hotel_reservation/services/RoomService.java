@@ -49,12 +49,11 @@ public class RoomService {
     }
 
     public RoomResponseDTO updateRoom(RoomPutRequestDTO roomPutRequestDTO) {
-        if (roomPutRequestDTO.hotelId() != null && hotelClient.findHotelById(roomPutRequestDTO.hotelId(), systemTokenService.generateToken()).isEmpty()){
-            throw new EntityNotFoundException(String.format("Hotel with id: %d, not found", roomPutRequestDTO.hotelId()));
-        }
-        HotelResponseDTO hotel = hotelClient.findHotelById(roomPutRequestDTO.hotelId(), systemTokenService.generateToken()).get();
         Room room = roomRepository.findById(roomPutRequestDTO.id())
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomPutRequestDTO.id())));
+        Long hotelId = roomPutRequestDTO.hotelId() != null ? roomPutRequestDTO.hotelId() : room.getHotelId();
+        HotelResponseDTO hotel = hotelClient.findHotelById(hotelId, systemTokenService.generateToken())
+                .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
         Room roomValidated = validateFields(roomPutRequestDTO, room);
         roomRepository.save(roomValidated);
         return mapper.toRoomResponse(roomValidated, hotel);
