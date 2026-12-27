@@ -1,3 +1,5 @@
+name: hotel-reservation-system
+
 include:
   - docker-compose.infra.yml
 
@@ -28,13 +30,13 @@ x-database-environment: &database-environment
   DB_USERNAME: ${DB_USERNAME:?defina DB_USERNAME no arquivo .env}
   DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no arquivo .env}
 
-x-auth-token-environment: &auth-token-environment
-  AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:?defina AUTH_TOKEN_SECRET no arquivo .env}
+x-keycloak-environment: &keycloak-environment
+  KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hotel-reservation
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/hotel-reservation/protocol/openid-connect/certs
 
-x-system-token-environment: &system-token-environment
+x-service-client-environment: &service-client-environment
   GATEWAY_URL: http://gateway-service:8080
-  SYSTEM_TOKEN_EMAIL: ${SYSTEM_TOKEN_EMAIL:?defina SYSTEM_TOKEN_EMAIL no arquivo .env}
-  SYSTEM_TOKEN_PASSWORD: ${SYSTEM_TOKEN_PASSWORD:?defina SYSTEM_TOKEN_PASSWORD no arquivo .env}
+  KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hotel-reservation/protocol/openid-connect/token
 
 services:
   config-service:
@@ -77,7 +79,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      <<: [*client-environment, *auth-token-environment]
+      <<: [*client-environment, *keycloak-environment]
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
@@ -85,32 +87,6 @@ services:
       config-service:
         condition: service_healthy
       discovery-service:
-        condition: service_healthy
-
-  authentication-service:
-    <<: *service
-    build:
-      context: .
-      args:
-        SERVICE: authentication-service
-    ports:
-      - "127.0.0.1:8000:8000"
-    environment:
-      <<: [*client-environment, *database-environment, *auth-token-environment]
-      DB_HOST: postgres-auth
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
-    healthcheck:
-      <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/actuator/health/readiness"]
-    depends_on:
-      config-service:
-        condition: service_healthy
-      discovery-service:
-        condition: service_healthy
-      postgres-auth:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
 
   hotel-service:
@@ -122,7 +98,7 @@ services:
     ports:
       - "127.0.0.1:8010:8010"
     environment:
-      <<: [*client-environment, *database-environment, *auth-token-environment]
+      <<: [*client-environment, *database-environment, *keycloak-environment]
       DB_HOST: postgres-hotel
     healthcheck:
       <<: *healthcheck
@@ -144,8 +120,9 @@ services:
     ports:
       - "127.0.0.1:8020:8020"
     environment:
-      <<: [*client-environment, *database-environment, *auth-token-environment, *system-token-environment]
+      <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-room
+      ROOM_SERVICE_CLIENT_SECRET: ${ROOM_SERVICE_CLIENT_SECRET:?defina ROOM_SERVICE_CLIENT_SECRET no arquivo .env}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8020/actuator/health/readiness"]
@@ -166,8 +143,9 @@ services:
     ports:
       - "127.0.0.1:8030:8030"
     environment:
-      <<: [*client-environment, *database-environment, *auth-token-environment, *system-token-environment]
+      <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-reservation
+      RESERVATION_SERVICE_CLIENT_SECRET: ${RESERVATION_SERVICE_CLIENT_SECRET:?defina RESERVATION_SERVICE_CLIENT_SECRET no arquivo .env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     healthcheck:
       <<: *healthcheck
@@ -191,8 +169,9 @@ services:
     ports:
       - "127.0.0.1:8040:8040"
     environment:
-      <<: [*client-environment, *database-environment, *auth-token-environment, *system-token-environment]
+      <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-payment
+      PAYMENT_SERVICE_CLIENT_SECRET: ${PAYMENT_SERVICE_CLIENT_SECRET:?defina PAYMENT_SERVICE_CLIENT_SECRET no arquivo .env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     healthcheck:
       <<: *healthcheck
