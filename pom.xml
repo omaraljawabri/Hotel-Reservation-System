@@ -31,7 +31,6 @@
 		<java.version>21</java.version>
 		<spring-cloud.version>2026.0.1</spring-cloud.version>
 		<springdoc.version>3.3.1</springdoc.version>
-		<java-jwt.version>4.6.2</java-jwt.version>
 		<skipUTs>false</skipUTs>
 	</properties>
 
@@ -53,11 +52,6 @@
 				<groupId>org.springdoc</groupId>
 				<artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
 				<version>${springdoc.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.auth0</groupId>
-				<artifactId>java-jwt</artifactId>
-				<version>${java-jwt.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
