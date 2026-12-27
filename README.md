@@ -25,7 +25,7 @@ Two types of communication were used to communicate between micro services: sync
 
 ## 📋 Requirements 
 
-- Docker with Docker Compose v2.20 or later
+- Docker Engine 25 or later with Docker Compose v2.20.2 or later
 - Only for the smoke test: `curl` and `jq`
 - Only to run services outside Docker or the tests: Java 21
 
