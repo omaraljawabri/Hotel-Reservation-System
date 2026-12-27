@@ -126,6 +126,19 @@ class ReservationServiceTest {
     }
 
     @Test
+    @DisplayName("cancelReservation throws BusinessException and keeps the room when reservation is already cancelled")
+    void cancelReservation_ThrowsBusinessException_WhenReservationIsCancelled() {
+        Reservation reservation = createReservation(CHECK_IN);
+        reservation.setStatus(Status.CANCELLED);
+        when(repository.findById(1L)).thenReturn(Optional.of(reservation));
+
+        assertThatExceptionOfType(BusinessException.class)
+                .isThrownBy(() -> reservationService.cancelReservation(1L, USER));
+
+        verify(roomClient, never()).updateRoom(any());
+    }
+
+    @Test
     @DisplayName("cancelReservation throws EntityNotFoundException when reservation belongs to another user")
     void cancelReservation_ThrowsEntityNotFoundException_WhenReservationBelongsToAnotherUser() {
         when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
