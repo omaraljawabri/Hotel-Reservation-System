@@ -50,7 +50,8 @@ class HotelControllerIT extends AbstractIntegrationTest {
     @DisplayName("findHotelById returns 404 when hotel doesn't exist")
     void findHotelById_ReturnsNotFound_WhenHotelDoesntExist() throws Exception {
         mockMvc.perform(get(ROOT_URL + "/999999").header("Authorization", bearerToken("USER")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value("NOT_FOUND"));
     }
 
     @Test

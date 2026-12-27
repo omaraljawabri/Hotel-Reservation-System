@@ -8,6 +8,10 @@ spring:
   cloud:
     config:
       override-system-properties: false
+  jackson:
+    datatype:
+      enum:
+        write-enums-using-to-string: false
 hotel-reservation:
   base-url: ${APP_BASE_URL:http://localhost:8080}
   gateway:
