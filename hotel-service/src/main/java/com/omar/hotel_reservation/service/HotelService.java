@@ -36,23 +36,34 @@ public class HotelService {
 
     public Hotel updateHotel(HotelPutRequestDTO hotelPutRequestDTO) {
         Hotel hotel = findById(hotelPutRequestDTO.id());
-        Hotel hotelMapped = mapper.toHotel(hotelPutRequestDTO, hotel);
         if (hotelPutRequestDTO.name() != null){
-            hotelMapped.setName(hotelPutRequestDTO.name());
+            hotel.setName(hotelPutRequestDTO.name());
         }
         if (hotelPutRequestDTO.country() != null){
-            hotelMapped.setCountry(hotelPutRequestDTO.country());
+            hotel.setCountry(hotelPutRequestDTO.country());
         }
         if (hotelPutRequestDTO.state() != null){
-            hotelMapped.setState(hotelPutRequestDTO.state());
+            hotel.setState(hotelPutRequestDTO.state());
         }
         if (hotelPutRequestDTO.city() != null){
-            hotelMapped.setCity(hotelPutRequestDTO.city());
+            hotel.setCity(hotelPutRequestDTO.city());
         }
         if (hotelPutRequestDTO.status() != null){
-            hotelMapped.setStatus(hotelPutRequestDTO.status());
+            hotel.setStatus(hotelPutRequestDTO.status());
         }
-        return hotelRepository.save(hotelMapped);
+        if (hotelPutRequestDTO.description() != null){
+            hotel.setDescription(hotelPutRequestDTO.description());
+        }
+        if (hotelPutRequestDTO.address() != null){
+            hotel.setAddress(hotelPutRequestDTO.address());
+        }
+        if (hotelPutRequestDTO.postalCode() != null){
+            hotel.setPostalCode(hotelPutRequestDTO.postalCode());
+        }
+        if (hotelPutRequestDTO.category() != null){
+            hotel.setCategory(hotelPutRequestDTO.category());
+        }
+        return hotelRepository.save(hotel);
     }
 
     public List<Hotel> findByFilters(HotelQueryFilter hotelQueryFilter) {
