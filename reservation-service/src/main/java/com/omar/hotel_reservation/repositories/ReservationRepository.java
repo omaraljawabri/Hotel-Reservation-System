@@ -8,10 +8,11 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
-    List<Reservation> findAllByUserId(Long userId);
-    List<Reservation> findAllByUserIdAndStatus(Long userId, Status status);
+    List<Reservation> findAllByUserId(UUID userId);
+    List<Reservation> findAllByUserIdAndStatus(UUID userId, Status status);
     @Query("SELECT r FROM Reservation r WHERE r.checkOutDate < :dateTime")
     List<Reservation> findAllByCheckOutDateBefore(@Param("dateTime") LocalDate dateTime);
 }

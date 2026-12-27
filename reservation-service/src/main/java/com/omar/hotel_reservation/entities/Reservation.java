@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Data
@@ -25,7 +26,13 @@ public class Reservation {
 
     private Long roomId;
 
-    private Long userId;
+    private UUID userId;
+
+    private String guestFirstName;
+
+    private String guestLastName;
+
+    private String guestEmail;
 
     private LocalDate checkInDate;
 

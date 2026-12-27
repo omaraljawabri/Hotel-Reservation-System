@@ -14,8 +14,6 @@ public record ReservationPutRequestDTO(
         Long hotelId,
         @Schema(description = "Room id", example = "1", type = "long", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         Long roomId,
-        @Schema(description = "User id", example = "1", type = "long", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-        Long userId,
         @Schema(description = "Reservation check in date", example = "2025-01-26T21:41:07", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         LocalDate checkInDate,
         @Schema(description = "Reservation check out date", example = "2025-02-12T12:38:00", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)

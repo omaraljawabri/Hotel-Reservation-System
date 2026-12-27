@@ -3,23 +3,26 @@ package com.omar.hotel_reservation.mappers;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Reservation;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ReservationMapper {
 
-    public Reservation toReservation(ReservationRequestDTO reservationRequestDTO){
+    public Reservation toReservation(ReservationRequestDTO reservationRequestDTO, AuthenticatedUser user){
         return Reservation.builder()
                 .hotelId(reservationRequestDTO.hotelId())
                 .roomId(reservationRequestDTO.roomId())
-                .userId(reservationRequestDTO.userId())
+                .userId(user.id())
+                .guestFirstName(user.firstName())
+                .guestLastName(user.lastName())
+                .guestEmail(user.email())
                 .checkInDate(reservationRequestDTO.checkInDate())
                 .checkOutDate(reservationRequestDTO.checkOutDate())
                 .build();
     }
 
-    public ReservationResponseDTO toReservationResponse(Reservation reservation, UserResponseDTO userResponseDTO,
-                                                        HotelResponseDTO hotelResponseDTO, RoomResponseDTO roomResponseDTO) {
+    public ReservationResponseDTO toReservationResponse(Reservation reservation, HotelResponseDTO hotelResponseDTO, RoomResponseDTO roomResponseDTO) {
         return new ReservationResponseDTO(
                 reservation.getId(),
                 reservation.getHotelId(),
@@ -29,7 +32,7 @@ public class ReservationMapper {
                 reservation.getCheckOutDate(),
                 reservation.getBookingDate(),
                 reservation.getStatus(),
-                userResponseDTO,
+                toGuestResponse(reservation),
                 hotelResponseDTO,
                 roomResponseDTO
         );
@@ -61,7 +64,16 @@ public class ReservationMapper {
                 reservation.getCheckOutDate(),
                 reservation.getBookingDate(),
                 reservation.getCancellationDate(),
-                reservation.getStatus()
+                reservation.getStatus(),
+                toGuestResponse(reservation)
+        );
+    }
+
+    private GuestResponseDTO toGuestResponse(Reservation reservation){
+        return new GuestResponseDTO(
+                reservation.getGuestFirstName(),
+                reservation.getGuestLastName(),
+                reservation.getGuestEmail()
         );
     }
 }
