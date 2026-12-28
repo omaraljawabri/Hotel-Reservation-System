@@ -154,10 +154,6 @@
             ]
           }
         }
-      },
-      {
-        "name": "SERVICE",
-        "description": "Calls between services"
       }
     ]
   },
@@ -295,14 +291,12 @@
     {
       "client": "room-service",
       "roles": [
-        "SERVICE",
         "hotel:read"
       ]
     },
     {
       "client": "reservation-service",
       "roles": [
-        "SERVICE",
         "hotel:read",
         "room:read"
       ]
@@ -310,7 +304,6 @@
     {
       "client": "payment-service",
       "roles": [
-        "SERVICE",
         "hotel:read",
         "room:read",
         "reservation:read-all"
@@ -342,7 +335,6 @@
       "enabled": true,
       "serviceAccountClientId": "room-service",
       "realmRoles": [
-        "SERVICE",
         "hotel:read"
       ]
     },
@@ -351,7 +343,6 @@
       "enabled": true,
       "serviceAccountClientId": "reservation-service",
       "realmRoles": [
-        "SERVICE",
         "hotel:read",
         "room:read"
       ]
@@ -361,7 +352,6 @@
       "enabled": true,
       "serviceAccountClientId": "payment-service",
       "realmRoles": [
-        "SERVICE",
         "hotel:read",
         "room:read",
         "reservation:read-all"
