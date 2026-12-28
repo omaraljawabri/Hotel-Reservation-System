@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDateTime;
 
@@ -43,6 +44,9 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(NoFallbackAvailableException.class)
     private ResponseEntity<ErrorMessage> handler(NoFallbackAvailableException exception){
+        if (exception.getCause() instanceof HttpClientErrorException.NotFound) {
+            return handler(new EntityNotFoundException("A required resource no longer exists"));
+        }
         log.warn("WARNING - Call to another service failed", exception.getCause());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
                 ErrorMessage.builder()
