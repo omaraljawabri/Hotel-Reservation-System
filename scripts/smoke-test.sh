@@ -206,6 +206,7 @@ for service in hotel payment reservation room; do
 done
 
 step "Conferindo as permissões"
+[ "$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' http://localhost:8080/actuator/prometheus)" = 404 ] || fail "as métricas estão acessíveis pela porta publicada do gateway"
 request 401 GET /hotel/1
 request 403 POST /hotel "$USER_TOKEN" '{}'
 request 403 PUT /room "$USER_TOKEN" '{"id": 1, "status": "AVAILABLE"}'
