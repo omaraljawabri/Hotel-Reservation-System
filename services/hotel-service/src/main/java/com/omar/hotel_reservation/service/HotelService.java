@@ -2,10 +2,10 @@ package com.omar.hotel_reservation.service;
 
 import com.omar.hotel_reservation.application.dto.request.HotelPutRequestDTO;
 import com.omar.hotel_reservation.application.dto.request.HotelRequestDTO;
-import com.omar.hotel_reservation.entities.Hotel;
 import com.omar.hotel_reservation.mappers.HotelMapper;
-import com.omar.hotel_reservation.repositories.HotelRepository;
-import com.omar.hotel_reservation.specifications.HotelQueryFilter;
+import com.omar.hotel_reservation.persistence.entity.Hotel;
+import com.omar.hotel_reservation.persistence.filter.HotelQueryFilter;
+import com.omar.hotel_reservation.persistence.repository.HotelRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

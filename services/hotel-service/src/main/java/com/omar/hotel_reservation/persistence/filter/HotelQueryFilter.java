@@ -1,12 +1,12 @@
-package com.omar.hotel_reservation.specifications;
+package com.omar.hotel_reservation.persistence.filter;
 
 import com.omar.hotel_reservation.entities.Category;
-import com.omar.hotel_reservation.entities.Hotel;
 import com.omar.hotel_reservation.entities.Status;
+import com.omar.hotel_reservation.persistence.entity.Hotel;
 import lombok.Data;
 import org.springframework.data.jpa.domain.Specification;
 
-import static com.omar.hotel_reservation.specifications.HotelSpecification.*;
+import static com.omar.hotel_reservation.persistence.specification.HotelSpecification.*;
 
 @Data
 public class HotelQueryFilter {

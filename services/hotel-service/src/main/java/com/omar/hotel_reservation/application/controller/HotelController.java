@@ -2,10 +2,10 @@ package com.omar.hotel_reservation.application.controller;
 
 import com.omar.hotel_reservation.application.dto.request.HotelPutRequestDTO;
 import com.omar.hotel_reservation.application.dto.request.HotelRequestDTO;
-import com.omar.hotel_reservation.entities.Hotel;
 import com.omar.hotel_reservation.handler.ErrorMessage;
+import com.omar.hotel_reservation.persistence.entity.Hotel;
+import com.omar.hotel_reservation.persistence.filter.HotelQueryFilter;
 import com.omar.hotel_reservation.service.HotelService;
-import com.omar.hotel_reservation.specifications.HotelQueryFilter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

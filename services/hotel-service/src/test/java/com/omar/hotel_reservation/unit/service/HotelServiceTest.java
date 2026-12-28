@@ -2,10 +2,10 @@ package com.omar.hotel_reservation.unit.service;
 
 import com.omar.hotel_reservation.application.dto.request.HotelPutRequestDTO;
 import com.omar.hotel_reservation.entities.Category;
-import com.omar.hotel_reservation.entities.Hotel;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.mappers.HotelMapper;
-import com.omar.hotel_reservation.repositories.HotelRepository;
+import com.omar.hotel_reservation.persistence.entity.Hotel;
+import com.omar.hotel_reservation.persistence.repository.HotelRepository;
 import com.omar.hotel_reservation.service.HotelService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.DisplayName;

@@ -1,6 +1,6 @@
-package com.omar.hotel_reservation.repositories;
+package com.omar.hotel_reservation.persistence.repository;
 
-import com.omar.hotel_reservation.entities.Hotel;
+import com.omar.hotel_reservation.persistence.entity.Hotel;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 
