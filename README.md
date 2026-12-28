@@ -102,7 +102,7 @@ The values in `.env.example` are for local development only. The `.env` file is 
 
 PostgreSQL and MongoDB only read their credentials when the volume is created, Keycloak only imports the realm on the first start, and Grafana only sets its password on the first start. If you change them later, recreate the volumes with `docker compose down -v`, which **deletes all data**.
 
-All the other settings are in the **config-service**, in `src/main/resources/configurations`.
+All the other settings are in the **config-service**, in `services/config-service/src/main/resources/configurations`.
 
 ## 📈 Observability
 
@@ -119,7 +119,7 @@ To turn it off, comment `COMPOSE_FILE` again and run `docker compose up -d --rem
 ## 🧑‍💻 How to run a service outside Docker
 
 1. Start only the databases, Keycloak, Kafka and MailDev: `docker compose -f docker-compose.infra.yml up -d`
-2. Run **config-service**, then **discovery-service**, then the services you need: `./mvnw -pl config-service spring-boot:run`
+2. Run **config-service**, then **discovery-service**, then the services you need: `./mvnw -pl services/config-service spring-boot:run`
 
 The services read the `.env` file from the repository root and use `localhost` addresses by default.
 
