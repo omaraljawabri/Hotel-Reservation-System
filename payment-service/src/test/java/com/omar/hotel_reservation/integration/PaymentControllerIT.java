@@ -80,16 +80,18 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     private RoomClient roomClient;
 
     @Test
-    @DisplayName("reservationPayment saves the payment and publishes the confirmation topic")
+    @DisplayName("reservationPayment charges the total of the reservation, no matter what the client sends, and publishes the topic")
     void reservationPayment_PublishesTopic_WhenReservationIsPending() throws Exception {
         mockClients(ReservationStatus.PENDING);
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "amount": 0.01, "currency": "USD", "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.amount").value(351.00))
+                .andExpect(jsonPath("$.currency").value("BRL"))
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         ConsumerRecord<String, String> message = consume("payment-confirmation-topic");
@@ -105,7 +107,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken(UUID.randomUUID(), role))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().is(status));
     }
@@ -117,7 +119,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         List<Integer> statuses = performAtTheSameTime(() -> mockMvc.perform(post(ROOT_URL)
                 .header("Authorization", bearerToken("USER")).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                        {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                         """.formatted(RESERVATION_ID))).andReturn().getResponse().getStatus());
 
         assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 400);
@@ -163,7 +165,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.statusCode").value(503));
@@ -178,7 +180,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.statusCode").value(404));
@@ -199,7 +201,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
         LocalDate checkIn = LocalDate.now().plusDays(10);
         when(reservationClient.findReservationById(RESERVATION_ID)).thenReturn(Optional.of(
                 new ReservationResponseDTO(RESERVATION_ID, 1L, 1L, USER_ID, checkIn, checkIn.plusDays(2), null, null, status,
-                        new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
+                        new BigDecimal("351.00"), "BRL", new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
         when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {

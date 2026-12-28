@@ -49,10 +49,13 @@ public class PaymentService {
         if (reservationResponseDTO.status() != ReservationStatus.PENDING){
             throw new BusinessException(String.format("Reservation with id %d is not able to be payed", reservationResponseDTO.id()));
         }
+        if (reservationResponseDTO.totalAmount() == null){
+            throw new BusinessException(String.format("Reservation with id %d was made before the rooms had a price, make a new one", reservationResponseDTO.id()));
+        }
         if (roomResponseDTO.status() != RoomStatus.RESERVED){
             throw new BusinessException(String.format("Room with id %d is not able to be payed", roomResponseDTO.id()));
         }
-        Payment payment = mapper.toPayment(paymentRequestDTO, reservationResponseDTO.userId());
+        Payment payment = mapper.toPayment(paymentRequestDTO, reservationResponseDTO);
         payment.setPaymentDate(LocalDateTime.now());
         payment.setStatus(PaymentStatus.COMPLETED);
         Payment paymentSaved = savePayment(payment);

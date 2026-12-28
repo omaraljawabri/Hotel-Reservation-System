@@ -102,6 +102,16 @@ class PaymentServiceTest {
     }
 
     @Test
+    @DisplayName("reservationPayment throws BusinessException when reservation has no total")
+    void reservationPayment_ThrowsBusinessException_WhenReservationHasNoTotal() {
+        mockReservation(ReservationStatus.PENDING, LocalDate.now().plusDays(10), null);
+
+        assertThatExceptionOfType(BusinessException.class)
+                .isThrownBy(() -> paymentService.reservationPayment(createRequest(), USER));
+        verify(paymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     @DisplayName("refundPayment refunds the payment and cancels the reservation")
     void refundPayment_CancelsReservation_WhenPaymentBelongsToReservation() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
@@ -186,13 +196,17 @@ class PaymentServiceTest {
     }
 
     private void mockReservation(ReservationStatus status, LocalDate checkIn){
+        mockReservation(status, checkIn, new BigDecimal("351.00"));
+    }
+
+    private void mockReservation(ReservationStatus status, LocalDate checkIn, BigDecimal total){
         when(reservationClient.findReservationById(1L)).thenReturn(Optional.of(
                 new ReservationResponseDTO(1L, 1L, 1L, USER.id(), checkIn, checkIn.plusDays(2), null, null, status,
-                        new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
+                        total, "BRL", new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
     }
 
     private PaymentRequestDTO createRequest(){
-        return new PaymentRequestDTO(1L, new BigDecimal("350.00"), "BRL", PaymentMethod.CREDIT_CARD);
+        return new PaymentRequestDTO(1L, PaymentMethod.CREDIT_CARD);
     }
 
     private Payment createPayment(Long reservationId){
