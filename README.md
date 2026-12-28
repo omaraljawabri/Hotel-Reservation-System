@@ -13,21 +13,25 @@ A hotel reservation system project based on  microservices architecture using Sp
 - **Reservation Service**: This service is responsible for handling reservation data. It knows which rooms are available in a period, calculates the total of the stay and doesn't allow two reservations of the same room at the same time.
 - **Room Service**: This service is responsible for handling room data, like the price per night and if the room is in operation or under maintenance.
 
-```mermaid
-flowchart LR
-    client([Client]) --> gateway[gateway-service]
-    client -. login .-> keycloak[Keycloak]
-    gateway --> hotel[hotel-service]
-    gateway --> room[room-service]
-    gateway --> reservation[reservation-service]
-    gateway --> payment[payment-service]
-    room --> hotel
-    reservation --> hotel & room
-    payment --> hotel & room & reservation
-    reservation <-- events --> kafka{{Kafka}}
-    payment <-- events --> kafka
-    kafka -- events --> notification[notification-service]
-    notification --> mail[Email server]
+### Context
+Who uses the system and what it depends on ([source](docs/diagrams/c4-context.puml)):
+
+![C4 context diagram](docs/diagrams/c4-context.png)
+
+### Requests
+How a request goes through the services ([source](docs/diagrams/c4-containers.puml)):
+
+![C4 container diagram of the requests](docs/diagrams/c4-containers.png)
+
+### Events
+What the services tell each other through Kafka ([source](docs/diagrams/c4-containers-events.puml)):
+
+![C4 container diagram of the events](docs/diagrams/c4-containers-events.png)
+
+The diagrams follow the [C4 model](https://c4model.com) and are written in PlantUML. After changing a source, render its image again:
+
+```bash
+docker run --rm -i plantuml/plantuml:1.2025.10 -tpng -pipe < docs/diagrams/c4-context.puml > docs/diagrams/c4-context.png
 ```
 
 All services also use **config-service** for their settings and **discovery-service** to find each other.
