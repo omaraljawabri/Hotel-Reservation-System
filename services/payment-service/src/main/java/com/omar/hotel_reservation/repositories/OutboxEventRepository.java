@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.Lock;
 import java.util.List;
 
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> {
-    // Locked without skipping, so two instances of the service don't send the events out of order
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<OutboxEvent> findTop100ByOrderById();
 }

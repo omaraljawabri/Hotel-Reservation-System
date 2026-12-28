@@ -10,7 +10,6 @@ import java.time.LocalDateTime;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    // The condition is checked by the database, so only one of the simultaneous requests refunds the payment
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Payment p SET p.status = PaymentStatus.REFUNDED, p.refundDate = :refundDate " +
             "WHERE p.id = :id AND p.status = PaymentStatus.COMPLETED")
