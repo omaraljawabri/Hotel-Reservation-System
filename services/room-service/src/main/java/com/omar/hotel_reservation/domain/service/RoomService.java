@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.services;
+package com.omar.hotel_reservation.domain.service;
 
 import com.omar.hotel_reservation.application.dto.request.RoomPutRequestDTO;
 import com.omar.hotel_reservation.application.dto.request.RoomRequestDTO;
