@@ -24,10 +24,10 @@ Keycloak manages the users: registration, email verification, login and password
 Following a microservices architecture, each service in this project has its own database. The databases used by the services are PostgreSQL as SQL database and MongoDB as NOSQL database. The services **hotel-service**, **payment-service**, **reservation-service** and **room-service** used PostgreSQL as the database and FlyWay for database migrations. While **notification-service** used MongoDB as database.
 
 ## Communication between microservices
-Two types of communication were used to communicate between micro services: synchronous and asynchronous. OpenFeign was used for synchronous communication, while Apache Kafka was used for asynchronous communication. **The communication scheme is:**
+- **Asynchronous**: every message to **notification-service** goes through Apache Kafka.
+- **Synchronous**: the other services call each other directly over HTTP, using Spring HTTP Service Clients. The address comes from Eureka and the load is balanced by Spring Cloud LoadBalancer.
 
-- Communication between any service and notification-service: Apache Kafka.
-- Communication between two services that there are not notification-service: OpenFeign
+All synchronous calls have a time limit and a circuit breaker (Resilience4j). When a required service is unavailable, the answer is `503`.
 
 ## 📋 Requirements 
 
@@ -85,18 +85,11 @@ The emails sent by the application can be seen in MailDev: http://localhost:1080
 
 ##  📄  Documentation 
 
-Springdoc-openapi was used to document all services. You can access the individual documentation for each service by following the links below or the centralised documentation on the gateway-service at the following link: `http://localhost:8080/webjars/swagger-ui/index.html`
+Springdoc-openapi was used to document all services. The documentation is centralised in the gateway: `http://localhost:8080/webjars/swagger-ui/index.html`
 
-### 📄 Links to each service documentation: 
+Choose the service at the top of the page. To call the endpoints, click on **Authorize**, keep `hotel-reservation-swagger` as the client and log in or register on Keycloak. The verification email arrives in MailDev.
 
-- `http://localhost:8010/swagger-ui/index.html` - **Hotel Service**
-- `http://localhost:8020/swagger-ui/index.html` -  **Room Service**
-- `http://localhost:8030/swagger-ui/index.html` -   **Reservation Service**
-- `http://localhost:8040/swagger-ui/index.html` -    **Payment Service**
-
-To call the endpoints, use the centralised documentation: click on **Authorize**, keep `hotel-reservation-swagger` as the client and log in or register on Keycloak. The verification email arrives in MailDev.
-
-The Keycloak console is at http://localhost:8081.
+The Keycloak console is at http://localhost:8081 and the Eureka dashboard at http://localhost:8761. The other services aren't published outside Docker.
 
 **Note**: To access the documentation you need to run the application.
 
@@ -109,7 +102,8 @@ The Keycloak console is at http://localhost:8081.
 - FlyWay
 - MongoDB
 - Apache Kafka
-- OpenFeign
+- Spring HTTP Service Clients
+- Resilience4j
 - Keycloak
 - Testcontainers
 - GitHub Actions
