@@ -42,7 +42,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for create a reservation",
             method = "POST",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission reservation:create")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -61,7 +61,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for cancel a reservation of the authenticated user",
             method = "POST",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission reservation:cancel, and reservation:cancel-all when it belongs to another user")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -80,7 +80,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for update a reservation",
             method = "PUT",
-            description = "Needs ROLE_ADMIN to be accessed")
+            description = "Needs the permission reservation:update")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -99,7 +99,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for get all reservations by user id",
             method = "GET",
-            description = "Needs ROLE_ADMIN to be accessed")
+            description = "Needs the permissions reservation:read and reservation:read-all")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -115,7 +115,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for get all reservations of the authenticated user",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission reservation:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -131,7 +131,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for get all confirmed reservations of the authenticated user",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission reservation:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -147,12 +147,13 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for get the rooms of a hotel available in a period, with the total of the stay",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission room:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden"),
             @ApiResponse(responseCode = "404", description = "Not found",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
@@ -168,7 +169,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for get a reservation by their id",
             method = "GET",
-            description = "Only the owner of the reservation, ROLE_ADMIN or ROLE_SERVICE can access it")
+            description = "Needs the permission reservation:read, or reservation:read-all when it belongs to another user")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),

@@ -30,6 +30,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class PaymentService {
 
+    private static final String REFUND_ALL = "payment:refund-all";
+
     private final PaymentRepository paymentRepository;
     private final ReservationClient reservationClient;
     private final RoomClient roomClient;
@@ -40,7 +42,7 @@ public class PaymentService {
 
     @Transactional
     public PaymentResponseDTO reservationPayment(PaymentRequestDTO paymentRequestDTO, AuthenticatedUser user) {
-        ReservationResponseDTO reservationResponseDTO = validateReservation(paymentRequestDTO.reservationId(), user);
+        ReservationResponseDTO reservationResponseDTO = validateReservation(paymentRequestDTO.reservationId(), user, "payment:create-all");
         RoomResponseDTO roomResponseDTO = validateRoom(reservationResponseDTO.roomId());
         HotelResponseDTO hotelResponseDTO = validateHotel(roomResponseDTO.hotelId());
         if (reservationResponseDTO.status() != ReservationStatus.PENDING){
@@ -60,9 +62,9 @@ public class PaymentService {
     @Transactional
     public void refundPayment(RefundRequestDTO refundRequestDTO, AuthenticatedUser user) {
         Payment payment = paymentRepository.findById(refundRequestDTO.paymentId())
-                .filter(found -> user.canAccess(found.getUserId()))
+                .filter(found -> user.canAccess(found.getUserId(), REFUND_ALL))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Payment with id: %d, not found", refundRequestDTO.paymentId())));
-        ReservationResponseDTO reservationResponseDTO = validateReservation(refundRequestDTO.reservationId(), user);
+        ReservationResponseDTO reservationResponseDTO = validateReservation(refundRequestDTO.reservationId(), user, REFUND_ALL);
         RoomResponseDTO roomResponseDTO = validateRoom(reservationResponseDTO.roomId());
         HotelResponseDTO hotelResponseDTO = validateHotel(roomResponseDTO.hotelId());
         if (!Objects.equals(payment.getReservationId(), refundRequestDTO.reservationId())){
@@ -105,9 +107,9 @@ public class PaymentService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
     }
 
-    private ReservationResponseDTO validateReservation(Long reservationId, AuthenticatedUser user){
+    private ReservationResponseDTO validateReservation(Long reservationId, AuthenticatedUser user, String permissionForAll){
         return reservationClient.findReservationById(reservationId)
-                .filter(reservation -> user.canAccess(reservation.userId()))
+                .filter(reservation -> user.canAccess(reservation.userId(), permissionForAll))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", reservationId)));
     }
 }

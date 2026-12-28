@@ -44,7 +44,7 @@ class HotelControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"USER, 403", "SERVICE, 403", "ADMIN, 200"})
+    @CsvSource({"USER, 403", "payment-service, 403", "ADMIN, 200"})
     @DisplayName("updateHotel is allowed only to ADMIN")
     void updateHotel_UpdatesHotel_WhenUserIsAdmin(String role, int status) throws Exception {
         mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))

@@ -46,14 +46,27 @@ All services also use **config-service** for their settings and **discovery-serv
 | The price is calculated on the server and stored on the reservation | The client can't choose how much to pay, and a new price doesn't change existing reservations |
 | Payments confirm reservations through events | A payment doesn't fail because **reservation-service** is down. In exchange, the confirmation arrives shortly after the answer |
 | Transactional outbox with polling | An event exists only if its change was saved. A few hundred milliseconds of delay are acceptable, so change data capture wasn't worth another component |
+| Permissions instead of roles in the code | The code says what each endpoint does, and Keycloak says who can do it |
 | One database per service | Services only depend on the API and the events of each other |
 
 ## 🔑 Authentication and authorization
 Keycloak manages the users: registration, email verification, login and password recovery. The gateway and the services only validate the tokens it issues.
 
+Each endpoint needs a permission in the format `resource:action`, like `room:create` or `reservation:cancel`. The `-all` suffix, like `reservation:read-all`, gives access to what belongs to other users. The permissions are roles of the Keycloak realm, grouped by who uses them:
+
 - **USER**: role of everyone that registers. Can make, pay, cancel and see only their own reservations.
-- **ADMIN**: manages hotels, rooms and all reservations. The first one is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
-- **SERVICE**: used by the services to call each other. Each one has its own credentials.
+- **ADMIN**: has all the permissions. The first one is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+- **Services**: each one has its own credentials and only the permissions it needs to call the others. For example, only **payment-service** can read reservations.
+
+To give someone a different access, change the roles in the Keycloak console. No service needs to be changed.
+
+**Updating an existing installation**: Keycloak only imports the realm on the first start. If yours was created before these permissions, update it in this order. The users are kept.
+
+1. `docker compose build`
+2. `./scripts/update-keycloak-permissions.sh`, with Keycloak running. From here on, the previous version of the services doesn't accept payments
+3. `docker compose up -d`
+
+A permission given or removed later is valid when the token is renewed, within 5 minutes.
 
 ## 🛢️ Databases 
 Following a microservices architecture, each service in this project has its own database. The databases used by the services are PostgreSQL as SQL database and MongoDB as NOSQL database. The services **hotel-service**, **payment-service**, **reservation-service** and **room-service** used PostgreSQL as the database and FlyWay for database migrations. While **notification-service** used MongoDB as database.
@@ -72,7 +85,7 @@ All synchronous calls have a time limit and a circuit breaker (Resilience4j). Wh
 ## 📋 Requirements 
 
 - Docker Engine 25 or later with Docker Compose v2.20.2 or later
-- Only for the smoke test: `curl`, `jq` and `openssl`
+- Only for the scripts: `curl`, `jq` and `openssl`
 - Only to run services outside Docker or the tests: Java 21
 
 ## ⚙️ How to start services locally with docker

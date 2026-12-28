@@ -34,7 +34,7 @@ public class HotelController {
 
     @Operation(summary = "This endpoint is responsible for create a new hotel",
             method = "POST",
-            description = "Needs ROLE_ADMIN to be accessed")
+            description = "Needs the permission hotel:create")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -48,7 +48,7 @@ public class HotelController {
 
     @Operation(summary = "This endpoint is responsible for update an existing hotel",
             method = "PUT",
-            description = "Needs ROLE_ADMIN to be accessed")
+            description = "Needs the permission hotel:update")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -64,7 +64,7 @@ public class HotelController {
 
     @Operation(summary = "This endpoint is responsible for get all hotels registered paginated",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission hotel:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -78,7 +78,7 @@ public class HotelController {
 
     @Operation(summary = "This endpoint is responsible for get an hotel by their id",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission hotel:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -94,7 +94,7 @@ public class HotelController {
 
     @Operation(summary = "This endpoint is responsible for get an hotel filtered by their attributes",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission hotel:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),

@@ -116,8 +116,17 @@ class RoomControllerIT extends AbstractIntegrationTest {
         assertThat(repository.findById(4L).orElseThrow().getHotelId()).isEqualTo(2L);
     }
 
+    @Test
+    @DisplayName("rooms are denied to an account without room:read")
+    void findRoomById_ReturnsForbidden_WhenPermissionIsMissing() throws Exception {
+        mockMvc.perform(get(ROOT_URL + "/1").header("Authorization", bearerToken("room-service")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(head(ROOT_URL + "/1").header("Authorization", bearerToken("room-service")))
+                .andExpect(status().isForbidden());
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"USER", "SERVICE"})
+    @ValueSource(strings = {"USER", "payment-service"})
     @DisplayName("updateRoom returns 403 when caller is not ADMIN")
     void updateRoom_ReturnsForbidden_WhenCallerIsNotAdmin(String role) throws Exception {
         mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
@@ -131,7 +140,7 @@ class RoomControllerIT extends AbstractIntegrationTest {
     @CsvSource({"1, AVAILABLE, 150.00", "2, AVAILABLE, 350.00", "3, AVAILABLE, 220.00", "4, MAINTENANCE, 220.00"})
     @DisplayName("migrations give a price to the rooms and remove the occupancy status")
     void findRoomById_ReturnsPriceAndStatus_WhenRoomIsOld(Long id, String status, double price) throws Exception {
-        mockMvc.perform(get(ROOT_URL + "/" + id).header("Authorization", bearerToken("SERVICE")))
+        mockMvc.perform(get(ROOT_URL + "/" + id).header("Authorization", bearerToken("payment-service")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(status))
                 .andExpect(jsonPath("$.pricePerNight").value(price))

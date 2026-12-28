@@ -93,7 +93,7 @@ public class ReservationService {
 
     @Transactional
     public void cancelReservation(Long id, AuthenticatedUser user) {
-        Reservation reservation = findAccessibleReservation(id, user);
+        Reservation reservation = findAccessibleReservation(id, user, "reservation:cancel-all");
         if (!reservation.getCheckInDate().isAfter(LocalDate.now())){
             throw new BusinessException("Your reservation time has already started, you can no longer cancel the reservation");
         }
@@ -116,7 +116,7 @@ public class ReservationService {
     }
 
     public ReservationGetResponseDTO findById(Long id, AuthenticatedUser user) {
-        return mapper.toReservationGetResponse(findAccessibleReservation(id, user));
+        return mapper.toReservationGetResponse(findAccessibleReservation(id, user, "reservation:read-all"));
     }
 
     // The reservation is locked, so a simultaneous cancellation isn't overwritten
@@ -168,9 +168,9 @@ public class ReservationService {
     }
 
     // Another user's reservation is answered as not found, so its existence isn't revealed
-    private Reservation findAccessibleReservation(Long id, AuthenticatedUser user){
+    private Reservation findAccessibleReservation(Long id, AuthenticatedUser user, String permissionForAll){
         return repository.findById(id)
-                .filter(reservation -> user.canAccess(reservation.getUserId()))
+                .filter(reservation -> user.canAccess(reservation.getUserId(), permissionForAll))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
     }
 

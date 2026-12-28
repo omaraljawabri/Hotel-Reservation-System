@@ -119,14 +119,14 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("createReservation returns 403 when caller is a service")
     void createReservation_ReturnsForbidden_WhenCallerIsService() throws Exception {
-        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("SERVICE"))
+        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("payment-service"))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
     }
 
     @ParameterizedTest(name = "{0} {1} -> {2}")
-    @CsvSource({"OWNER, USER, 200", "ANOTHER, USER, 404", "ANOTHER, ADMIN, 200", "ANOTHER, SERVICE, 200"})
-    @DisplayName("findReservationById is allowed only to the owner, ADMIN and SERVICE")
+    @CsvSource({"OWNER, USER, 200", "ANOTHER, USER, 404", "ANOTHER, ADMIN, 200", "ANOTHER, payment-service, 200", "ANOTHER, room-service, 403"})
+    @DisplayName("findReservationById is allowed only to the owner, ADMIN and payment-service")
     void findReservationById_ReturnsReservation_WhenCallerHasAccess(String caller, String role, int status) throws Exception {
         Long id = repository.save(createReservation(Status.PENDING)).getId();
 
@@ -135,7 +135,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} {1} -> {2}")
-    @CsvSource({"OWNER, USER, 200", "ANOTHER, USER, 404", "ANOTHER, ADMIN, 200", "ANOTHER, SERVICE, 403"})
+    @CsvSource({"OWNER, USER, 200", "ANOTHER, USER, 404", "ANOTHER, ADMIN, 200", "ANOTHER, payment-service, 403"})
     @DisplayName("cancelReservation is allowed only to the owner and ADMIN")
     void cancelReservation_CancelsReservation_WhenCallerHasAccess(String caller, String role, int status) throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
@@ -149,7 +149,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"USER, 403", "ADMIN, 200", "SERVICE, 403"})
+    @CsvSource({"USER, 403", "ADMIN, 200", "payment-service, 403"})
     @DisplayName("updateReservation is allowed only to ADMIN")
     void updateReservation_ConfirmsReservation_WhenCallerHasAccess(String role, int status) throws Exception {
         Long id = repository.save(createReservation(Status.PENDING)).getId();
@@ -268,6 +268,8 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].checkInDate").value("2025-02-01"));
         mockMvc.perform(get(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("USER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("payment-service")))
                 .andExpect(status().isForbidden());
         mockMvc.perform(head(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("USER")))
                 .andExpect(status().isForbidden());

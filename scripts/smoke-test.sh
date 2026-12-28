@@ -130,7 +130,7 @@ login() {
         --data-urlencode redirect_uri="$REDIRECT_URI" | jq -er .access_token || fail "o login de $1 não retornou o token"
 }
 
-has_role() {
+has_permission() {
     jq -Rr 'split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | @base64d | fromjson | .realm_access.roles[]' <<< "$1" | grep -qx "$2"
 }
 
@@ -184,8 +184,8 @@ done
 step "Cadastrando o usuário e confirmando a conta pelo e-mail"
 register "$USER_EMAIL" "$USER_PASSWORD"
 USER_TOKEN="$(login "$USER_EMAIL" "$USER_PASSWORD")"
-has_role "$USER_TOKEN" USER || fail "o usuário cadastrado não tem o papel USER"
-! has_role "$USER_TOKEN" ADMIN || fail "o usuário cadastrado tem o papel ADMIN"
+has_permission "$USER_TOKEN" reservation:create || fail "o usuário cadastrado não tem a permissão reservation:create. Se o Keycloak já existia, execute ./scripts/update-keycloak-permissions.sh"
+! has_permission "$USER_TOKEN" room:create || fail "o usuário cadastrado tem a permissão room:create"
 
 step "Aguardando os serviços"
 wait_for_route 200 GET /hotel/1 "$USER_TOKEN"
