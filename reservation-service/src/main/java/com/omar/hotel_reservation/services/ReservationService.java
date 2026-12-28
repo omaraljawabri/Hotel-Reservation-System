@@ -12,7 +12,6 @@ import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.CancelReservationProducer;
 import com.omar.hotel_reservation.kafka.ConfirmReservationProducer;
-import com.omar.hotel_reservation.kafka.ReservationKafka;
 import com.omar.hotel_reservation.mappers.ReservationMapper;
 import com.omar.hotel_reservation.repositories.ReservationRepository;
 import com.omar.hotel_reservation.utils.HotelStatus;
@@ -57,18 +56,7 @@ public class ReservationService {
         reservation.setBookingDate(LocalDateTime.now());
         setTotal(reservation, roomResponseDTO);
         Reservation reservationSaved = saveReservation(reservation);
-        confirmReservationProducer.sendConfirmReservationTopic(new ReservationKafka(
-                reservation.getGuestFirstName(),
-                reservation.getGuestLastName(),
-                reservation.getGuestEmail(),
-                roomResponseDTO.roomNumber(),
-                hotelResponseDTO.name(),
-                hotelResponseDTO.country(),
-                hotelResponseDTO.state(),
-                hotelResponseDTO.city(),
-                reservation.getCheckInDate(),
-                reservation.getCheckOutDate()
-        ));
+        confirmReservationProducer.sendConfirmReservationTopic(mapper.toReservationKafka(reservationSaved, hotelResponseDTO, roomResponseDTO));
         return mapper.toReservationResponse(reservationSaved, hotelResponseDTO, roomResponseDTO);
     }
 
@@ -106,18 +94,7 @@ public class ReservationService {
         }
         HotelResponseDTO hotelResponseDTO = validateHotel(reservation.getHotelId());
         RoomResponseDTO roomResponseDTO = validateRoom(reservation.getRoomId());
-        cancelReservationProducer.sendCancelReservationTopic(new ReservationKafka(
-                reservation.getGuestFirstName(),
-                reservation.getGuestLastName(),
-                reservation.getGuestEmail(),
-                roomResponseDTO.roomNumber(),
-                hotelResponseDTO.name(),
-                hotelResponseDTO.country(),
-                hotelResponseDTO.state(),
-                hotelResponseDTO.city(),
-                reservation.getCheckInDate(),
-                reservation.getCheckOutDate()
-        ));
+        cancelReservationProducer.sendCancelReservationTopic(mapper.toReservationKafka(reservation, hotelResponseDTO, roomResponseDTO));
     }
 
     public ReservationGetResponseDTO findById(Long id, AuthenticatedUser user) {

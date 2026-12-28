@@ -4,6 +4,7 @@ import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
+import com.omar.hotel_reservation.kafka.ReservationKafka;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -87,6 +88,22 @@ public class ReservationMapper {
                 roomResponseDTO.pricePerNight(),
                 totalAmount,
                 roomResponseDTO.currency()
+        );
+    }
+
+    public ReservationKafka toReservationKafka(Reservation reservation, HotelResponseDTO hotelResponseDTO, RoomResponseDTO roomResponseDTO){
+        return new ReservationKafka(
+                reservation.getId(),
+                reservation.getGuestFirstName(),
+                reservation.getGuestLastName(),
+                reservation.getGuestEmail(),
+                roomResponseDTO.roomNumber(),
+                hotelResponseDTO.name(),
+                hotelResponseDTO.country(),
+                hotelResponseDTO.state(),
+                hotelResponseDTO.city(),
+                reservation.getCheckInDate(),
+                reservation.getCheckOutDate()
         );
     }
 

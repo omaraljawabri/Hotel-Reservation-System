@@ -3,6 +3,7 @@ package com.omar.hotel_reservation.kafka;
 import java.time.LocalDate;
 
 public record ReservationKafka(
+        Long reservationId,
         String firstName,
         String lastName,
         String email,

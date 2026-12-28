@@ -93,7 +93,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
 
         ConsumerRecord<String, String> message = consume("confirm-reservation-topic");
         assertThat(message.value()).contains("ana@example.com", "\"checkInDate\":\"" + checkIn + "\"");
-        assertThat(new String(message.headers().lastHeader("__TypeId__").value())).isEqualTo("reservationKafka");
+        assertThat(UUID.fromString(new String(message.headers().lastHeader("eventId").value()))).isNotNull();
     }
 
     @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now")
