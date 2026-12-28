@@ -1,5 +1,7 @@
 package com.omar.hotel_reservation.clients;
 
+import com.omar.hotel_reservation.client.hotel.HotelClient;
+import com.omar.hotel_reservation.client.room.RoomClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
