@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.infra.security;
+package com.omar.hotel_reservation.configuration.security;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
