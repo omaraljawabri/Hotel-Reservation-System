@@ -1,9 +1,8 @@
 package com.omar.hotel_reservation.integration;
 
-import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
-import com.omar.hotel_reservation.utils.RoomStatus;
-import com.omar.hotel_reservation.utils.RoomType;
+import com.omar.hotel_reservation.clients.ReservationClient;
+import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
+import com.omar.hotel_reservation.utils.ReservationStatus;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,9 +23,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-class RoomClientIT extends AbstractIntegrationTest {
+class ReservationClientIT extends AbstractIntegrationTest {
 
-    private static final RoomRequestDTO ROOM = new RoomRequestDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.OCCUPIED);
+    private static final ReservationRequestDTO RESERVATION = new ReservationRequestDTO(1L, 1L, 1L, null, null, ReservationStatus.CONFIRMED);
 
     private static final List<String> UPDATES = new CopyOnWriteArrayList<>();
 
@@ -35,12 +34,12 @@ class RoomClientIT extends AbstractIntegrationTest {
     private static final HttpServer SERVER = startServer();
 
     @Autowired
-    private RoomClient roomClient;
+    private ReservationClient reservationClient;
 
     @DynamicPropertySource
     static void server(DynamicPropertyRegistry registry){
         String url = "http://localhost:" + SERVER.getAddress().getPort();
-        registry.add("spring.cloud.discovery.client.simple.instances.room-service[0].uri", () -> url);
+        registry.add("spring.cloud.discovery.client.simple.instances.reservation-service[0].uri", () -> url);
         registry.add("KEYCLOAK_TOKEN_URI", () -> url + "/token");
     }
 
@@ -50,21 +49,21 @@ class RoomClientIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("updateRoom sends the room to room-service")
-    void updateRoom_SendsRoom_WhenServiceIsAvailable() {
+    @DisplayName("updateReservation sends the reservation to reservation-service")
+    void updateReservation_SendsReservation_WhenServiceIsAvailable() {
         updateStatus = 200;
 
-        roomClient.updateRoom(ROOM);
+        reservationClient.updateReservation(RESERVATION);
 
-        assertThat(UPDATES).singleElement().asString().contains("\"id\":1", "\"status\":\"OCCUPIED\"");
+        assertThat(UPDATES).singleElement().asString().contains("\"id\":1", "\"status\":\"CONFIRMED\"");
     }
 
     @Test
-    @DisplayName("updateRoom isn't repeated when room-service is unavailable")
-    void updateRoom_IsSentOnce_WhenServiceIsUnavailable() {
+    @DisplayName("updateReservation isn't repeated when reservation-service is unavailable")
+    void updateReservation_IsSentOnce_WhenServiceIsUnavailable() {
         updateStatus = 503;
 
-        assertThatExceptionOfType(NoFallbackAvailableException.class).isThrownBy(() -> roomClient.updateRoom(ROOM));
+        assertThatExceptionOfType(NoFallbackAvailableException.class).isThrownBy(() -> reservationClient.updateReservation(RESERVATION));
 
         assertThat(UPDATES).hasSize(1);
     }
@@ -75,7 +74,7 @@ class RoomClientIT extends AbstractIntegrationTest {
             server.createContext("/token", exchange -> respond(exchange, 200, """
                     {"access_token": "service-token", "token_type": "Bearer", "expires_in": 300}
                     """));
-            server.createContext("/api/v1/room", exchange -> {
+            server.createContext("/api/v1/reservation", exchange -> {
                 UPDATES.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
                 respond(exchange, updateStatus, "{}");
             });

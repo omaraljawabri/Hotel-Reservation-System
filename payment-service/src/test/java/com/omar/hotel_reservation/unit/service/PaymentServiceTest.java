@@ -6,7 +6,6 @@ import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
-import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentMethod;
@@ -75,20 +74,19 @@ class PaymentServiceTest {
         lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
-                new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED)));
+                new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE)));
         lenient().when(paymentRepository.saveAndFlush(any(Payment.class))).then(returnsFirstArg());
         lenient().when(paymentRepository.refund(eq(1L), any())).thenReturn(1);
     }
 
     @Test
-    @DisplayName("reservationPayment confirms the reservation and occupies the room")
+    @DisplayName("reservationPayment confirms the reservation")
     void reservationPayment_ConfirmsReservation_WhenReservationIsPending() {
         mockReservation(ReservationStatus.PENDING);
 
         assertThat(paymentService.reservationPayment(createRequest(), USER).status()).isEqualTo(PaymentStatus.COMPLETED);
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
                 reservation.status() == ReservationStatus.CONFIRMED));
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.OCCUPIED));
     }
 
     @Test
@@ -155,7 +153,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("refundPayment throws BusinessException and keeps the room when payment is already refunded")
+    @DisplayName("refundPayment throws BusinessException when payment is already refunded")
     void refundPayment_ThrowsBusinessException_WhenPaymentIsRefunded() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         when(paymentRepository.refund(eq(1L), any())).thenReturn(0);
@@ -163,32 +161,28 @@ class PaymentServiceTest {
 
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
-
-        verify(roomClient, never()).updateRoom(any());
     }
 
     @Test
-    @DisplayName("refundPayment refunds and keeps the room when reservation was already cancelled")
-    void refundPayment_KeepsRoom_WhenReservationIsCancelled() {
+    @DisplayName("refundPayment refunds without changing the reservation when it was already cancelled")
+    void refundPayment_KeepsReservation_WhenReservationIsCancelled() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CANCELLED);
 
         paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
 
         verify(paymentRepository).refund(eq(1L), any());
-        verify(roomClient, never()).updateRoom(any());
+        verify(reservationClient, never()).updateReservation(any());
     }
 
     @Test
-    @DisplayName("refundPayment throws BusinessException and keeps the room when the stay has already started")
+    @DisplayName("refundPayment throws BusinessException when the stay has already started")
     void refundPayment_ThrowsBusinessException_WhenStayHasStarted() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CONFIRMED, LocalDate.now());
 
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
-
-        verify(roomClient, never()).updateRoom(any());
     }
 
     private void mockReservation(ReservationStatus status){

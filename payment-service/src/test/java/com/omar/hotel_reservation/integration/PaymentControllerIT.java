@@ -172,11 +172,11 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("reservationPayment returns 404 when the room no longer exists")
-    void reservationPayment_Returns404_WhenRoomNoLongerExists() throws Exception {
+    @DisplayName("reservationPayment returns 404 when the reservation no longer exists")
+    void reservationPayment_Returns404_WhenReservationNoLongerExists() throws Exception {
         mockClients(ReservationStatus.PENDING);
         doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.NOT_FOUND,
-                "Not Found", HttpHeaders.EMPTY, new byte[0], null))).when(roomClient).updateRoom(any());
+                "Not Found", HttpHeaders.EMPTY, new byte[0], null))).when(reservationClient).updateReservation(any());
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
@@ -206,7 +206,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {
             Thread.sleep(200);
-            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED));
+            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE));
         });
     }
 
