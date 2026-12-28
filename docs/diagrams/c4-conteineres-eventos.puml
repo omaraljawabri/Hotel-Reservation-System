@@ -1,0 +1,44 @@
+@startuml c4-conteineres-eventos
+!include <C4/C4_Container>
+
+title C4 nível 2: contêineres do Hotel Reservation System, eventos
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 120
+skinparam ranksep 100
+skinparam wrapWidth 300
+skinparam maxMessageSize 240
+HIDE_STEREOTYPE()
+
+AddRelTag("event", $lineStyle = DashedLine())
+
+Boundary(system, "Hotel Reservation System", "Sistema") {
+  Container(reservation, "reservation-service", "Java 21, Spring Boot 4", "Grava cada evento no próprio banco,\njunto com a mudança que o gerou,\ne envia depois")
+  Container(payment, "payment-service", "Java 21, Spring Boot 4", "Grava cada evento no próprio banco,\njunto com a mudança que o gerou,\ne envia depois")
+
+  ContainerQueue(reservationTopics, "Eventos da reserva", "Tópicos do Kafka", "confirm-reservation-topic\ncancel-reservation-topic\nexpire-reservation-topic")
+  ContainerQueue(refusedTopic, "Pagamentos recusados", "Tópico do Kafka", "payment-refused-topic")
+  ContainerQueue(paymentTopics, "Eventos do pagamento", "Tópicos do Kafka", "payment-confirmation-topic\npayment-refund-topic")
+
+  Container(notification, "notification-service", "Java 21, Spring Boot 4", "Escreve e envia os e-mails")
+  ContainerDb(notificationDb, "Banco de notificações", "MongoDB 8", "Notificações enviadas")
+}
+
+System_Ext(email, "Servidor de e-mail", "MailDev no ambiente local", $type="Sistema externo")
+
+Lay_R(reservation, payment)
+Lay_R(reservationTopics, refusedTopic)
+Lay_R(refusedTopic, paymentTopics)
+
+Rel_D(reservation, reservationTopics, "Reserva confirmada,\ncancelada ou expirada", $tags="event")
+Rel_D(reservation, refusedTopic, "A reserva não pode\nmais ser confirmada", $tags="event")
+Rel_U(refusedTopic, payment, "Reembolsa o pagamento", $tags="event")
+Rel_D(payment, paymentTopics, "Pagamento confirmado\nou reembolsado", $tags="event")
+Rel_U(paymentTopics, reservation, "Confirma ou cancela\na reserva", $tags="event")
+Rel_D(reservationTopics, notification, "Avisa o hóspede", $tags="event")
+Rel_D(paymentTopics, notification, "Avisa o hóspede", $tags="event")
+Rel_R(notification, notificationDb, "Grava", "MongoDB")
+Rel_D(notification, email, "Envia", "SMTP")
+
+@enduml
