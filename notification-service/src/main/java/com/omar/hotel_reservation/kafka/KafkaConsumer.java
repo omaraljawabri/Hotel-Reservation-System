@@ -24,28 +24,28 @@ public class KafkaConsumer {
     @KafkaListener(topics = "confirm-reservation-topic")
     public void consumeConfirmReservation(ReservationKafka reservationKafka) throws MessagingException {
         log.info("Consuming records from topic: confirm-reservation-topic");
-        notificationService.sendEmail(NotificationType.CONFIRM_RESERVATION, LocalDateTime.now(), reservationKafka);
         emailService.sendReservationEmail(reservationKafka, "confirm-reservation", "Confirm reservation");
+        notificationService.sendEmail(NotificationType.CONFIRM_RESERVATION, LocalDateTime.now(), reservationKafka);
     }
 
     @KafkaListener(topics = "cancel-reservation-topic")
     public void consumeCancelReservation(ReservationKafka reservationKafka) throws MessagingException {
         log.info("Consuming records from topic: cancel-reservation-topic");
-        notificationService.sendEmail(NotificationType.CANCEL_RESERVATION, LocalDateTime.now(), reservationKafka);
         emailService.sendReservationEmail(reservationKafka, "cancel-reservation", "Cancel reservation");
+        notificationService.sendEmail(NotificationType.CANCEL_RESERVATION, LocalDateTime.now(), reservationKafka);
     }
 
     @KafkaListener(topics = "payment-confirmation-topic")
     public void consumePaymentConfirmation(PaymentKafka paymentKafka) throws MessagingException {
         log.info("Consuming records from topic: payment-confirmation-topic");
-        notificationService.sendEmail(NotificationType.CONFIRM_PAYMENT, LocalDateTime.now(), paymentKafka);
         emailService.sendPaymentEmail(paymentKafka, "payment-confirmation", "Payment confirmation");
+        notificationService.sendEmail(NotificationType.CONFIRM_PAYMENT, LocalDateTime.now(), paymentKafka);
     }
 
     @KafkaListener(topics = "payment-refund-topic")
     public void consumePaymentRefund(PaymentKafka paymentKafka) throws MessagingException {
         log.info("Consuming records from topic: payment-refund-topic");
-        notificationService.sendEmail(NotificationType.REFUND_PAYMENT, LocalDateTime.now(), paymentKafka);
         emailService.sendPaymentEmail(paymentKafka, "payment-refund", "Payment refund");
+        notificationService.sendEmail(NotificationType.REFUND_PAYMENT, LocalDateTime.now(), paymentKafka);
     }
 }

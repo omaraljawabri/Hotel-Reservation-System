@@ -9,7 +9,6 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
@@ -27,7 +26,6 @@ public class EmailService {
     @Value("${hotel-reservation.mail.from}")
     private String mailFrom;
 
-    @Async
     public void sendReservationEmail(ReservationKafka reservationKafka, String templateName, String subject) throws MessagingException {
         if (reservationKafka.email() == null) {
             log.warn("WARNING - Email with template {} not sent, guest has no email", templateName);
@@ -60,7 +58,6 @@ public class EmailService {
         }
     }
 
-    @Async
     public void sendPaymentEmail(PaymentKafka paymentKafka, String templateName, String subject) throws MessagingException {
         if (paymentKafka.email() == null) {
             log.warn("WARNING - Email with template {} not sent, guest has no email", templateName);
