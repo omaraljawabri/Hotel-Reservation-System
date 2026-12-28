@@ -38,6 +38,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ReservationService {
 
+    private static final int MAX_YEARS_AHEAD = 2;
+
     private final ReservationRepository repository;
     private final HotelClient hotelClient;
     private final RoomClient roomClient;
@@ -196,6 +198,9 @@ public class ReservationService {
     private void validatePeriod(LocalDate checkInDate, LocalDate checkOutDate){
         if (!checkOutDate.isAfter(checkInDate)){
             throw new BusinessException("Date of check out must be after the date of check in");
+        }
+        if (checkOutDate.isAfter(LocalDate.now().plusYears(MAX_YEARS_AHEAD))){
+            throw new BusinessException(String.format("Date of check out must be within the next %d years", MAX_YEARS_AHEAD));
         }
     }
 

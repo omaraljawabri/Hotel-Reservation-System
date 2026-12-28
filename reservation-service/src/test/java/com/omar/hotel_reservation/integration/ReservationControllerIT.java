@@ -97,7 +97,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now")
-    @CsvSource({"-1, 2", "10, 10", "10, 9"})
+    @CsvSource({"-1, 2", "10, 10", "10, 9", "10, 740"})
     @DisplayName("createReservation returns 400 when the period is invalid")
     void createReservation_ReturnsBadRequest_WhenPeriodIsInvalid(int checkIn, int checkOut) throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
@@ -311,7 +311,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now")
-    @CsvSource({"-1, 2", "10, 10"})
+    @CsvSource({"-1, 2", "10, 10", "10, 2000000000"})
     @DisplayName("findAvailableRooms returns 400 when the period is invalid")
     void findAvailableRooms_ReturnsBadRequest_WhenPeriodIsInvalid(int checkIn, int checkOut) throws Exception {
         findAvailableRooms(LocalDate.now().plusDays(checkIn), LocalDate.now().plusDays(checkOut)).andExpect(status().isBadRequest());
