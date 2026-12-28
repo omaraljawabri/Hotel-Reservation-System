@@ -18,6 +18,10 @@ spring:
       # O cliente Apache, que vem com o Eureka, repete PUT e limita as conexões por serviço
       imperative:
         factory: jdk
+    # Responde sem chamar outros serviços, então espera menos do que quem depende dele
+    serviceclient:
+      hotel-service:
+        read-timeout: 2s
   jackson:
     datatype:
       enum:
@@ -40,6 +44,8 @@ resilience4j:
         sliding-window-size: 10
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
+        slow-call-duration-threshold: 3s
+        slow-call-rate-threshold: 80
         wait-duration-in-open-state: 10s
         permitted-number-of-calls-in-half-open-state: 2
         automatic-transition-from-open-to-half-open-enabled: true

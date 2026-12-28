@@ -67,6 +67,7 @@ class HotelClientIT extends AbstractIntegrationTest {
         String url = "http://localhost:" + SERVER.getAddress().getPort();
         registry.add("spring.cloud.discovery.client.simple.instances.hotel-service[0].uri", () -> url);
         registry.add("spring.http.clients.read-timeout", () -> "500ms");
+        registry.add("spring.http.serviceclient.hotel-service.read-timeout", () -> "500ms");
         registry.add("KEYCLOAK_TOKEN_URI", () -> url + "/token");
     }
 
