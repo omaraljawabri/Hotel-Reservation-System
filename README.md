@@ -68,7 +68,10 @@ Cada serviço tem o próprio banco. **hotel-service**, **room-service**, **reser
   3. O **payment-service** reembolsa o pagamento recusado
 - **Síncrona**: quando a resposta é necessária na hora, os serviços se chamam diretamente por HTTP, com os HTTP Service Clients do Spring. O endereço vem do Eureka, e o Spring Cloud LoadBalancer distribui as chamadas
 
-Os eventos são gravados no banco do serviço, na mesma transação da mudança (outbox transacional), e enviados ao Kafka depois. Eles não se perdem quando o Kafka está fora do ar, e um evento consumido duas vezes não tem efeito na segunda. A mensagem que não pode ser processada vai para o tópico `<tópico>-dlt`.
+Os eventos são gravados no banco do serviço, na mesma transação da mudança (outbox transacional), e enviados ao Kafka depois. Eles não se perdem quando o Kafka está fora do ar, e um evento consumido duas vezes não tem efeito na segunda. A mensagem que não pode ser processada vai para o tópico `<tópico>-dlt`, onde fica guardada por pelo menos 7 dias. Depois de corrigir a causa do erro, devolva-a ao tópico original:
+
+- `./scripts/reprocess-dlt.sh` mostra as mensagens pendentes e o motivo de cada uma
+- `./scripts/reprocess-dlt.sh payment-refund-topic` devolve as pendentes de um tópico, e `--all`, as de todos
 
 Todas as chamadas síncronas têm tempo limite e circuit breaker (Resilience4j). Quando um serviço necessário está fora do ar, a resposta é `503`.
 
@@ -103,6 +106,7 @@ Os valores do `.env.example` são só para desenvolvimento local. O arquivo `.en
 | `ROOM_SERVICE_CLIENT_SECRET`, `RESERVATION_SERVICE_CLIENT_SECRET`, `PAYMENT_SERVICE_CLIENT_SECRET` | Credenciais que cada serviço usa para chamar os outros |
 | `RESERVATION_EXPIRATION` | Quanto tempo a reserva espera pelo pagamento antes de o quarto voltar a ficar disponível (`30m` por padrão) |
 | `APP_BASE_URL` | Endereço público do gateway |
+| `CORS_ALLOWED_ORIGINS` | Endereços dos frontends que podem chamar a API pelo navegador, separados por vírgula. Vazio por padrão: só as páginas do próprio gateway, como o Swagger |
 | `MAIL_FROM` | Remetente dos e-mails |
 | `COMPOSE_FILE` | Opcional, sobe também os contêineres da [observabilidade](#-observabilidade) |
 | `GRAFANA_PASSWORD` | Senha do usuário `admin` do Grafana, necessária só para a observabilidade |
@@ -137,7 +141,7 @@ Os serviços leem o arquivo `.env` da raiz do repositório e usam endereços `lo
 
 ### Teste de fumaça
 
-Com todos os contêineres no ar, `./scripts/smoke-test.sh` percorre o fluxo completo: cadastro, confirmação do e-mail, login, permissões, quartos disponíveis, reserva, pagamento e cancelamento.
+Com todos os contêineres no ar, `./scripts/smoke-test.sh` percorre o fluxo completo: cadastro, confirmação do e-mail, login, permissões, quartos disponíveis, reserva, pagamento, cancelamento e devolução de uma mensagem com erro.
 
 Os e-mails enviados pela aplicação aparecem no MailDev: http://localhost:1080
 
