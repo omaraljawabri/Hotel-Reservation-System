@@ -32,7 +32,7 @@ public class PaymentController {
 
     @Operation(summary = "This endpoint is responsible for pay a reservation",
             method = "POST",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed. The reservation is confirmed shortly after the answer. If it can't be confirmed anymore, the payment is refunded")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -51,7 +51,7 @@ public class PaymentController {
 
     @Operation(summary = "This endpoint is responsible for refund a payment",
             method = "POST",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed. The reservation is cancelled shortly after the answer")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
