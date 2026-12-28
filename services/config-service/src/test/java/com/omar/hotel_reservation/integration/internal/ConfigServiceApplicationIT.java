@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.internal;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
