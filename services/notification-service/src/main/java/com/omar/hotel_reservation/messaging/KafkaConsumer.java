@@ -1,9 +1,9 @@
 package com.omar.hotel_reservation.messaging;
 
+import com.omar.hotel_reservation.domain.service.EmailService;
+import com.omar.hotel_reservation.domain.service.NotificationService;
 import com.omar.hotel_reservation.messaging.payment.PaymentKafka;
 import com.omar.hotel_reservation.messaging.reservation.ReservationKafka;
-import com.omar.hotel_reservation.services.EmailService;
-import com.omar.hotel_reservation.services.NotificationService;
 import com.omar.hotel_reservation.shared.enums.NotificationType;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
