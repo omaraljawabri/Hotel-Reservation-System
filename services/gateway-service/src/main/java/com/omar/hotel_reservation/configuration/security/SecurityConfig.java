@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.config;
+package com.omar.hotel_reservation.configuration.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

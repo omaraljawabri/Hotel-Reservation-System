@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.config;
+package com.omar.hotel_reservation.configuration;
 
 import io.micrometer.observation.ObservationPredicate;
 import org.springframework.context.annotation.Bean;
