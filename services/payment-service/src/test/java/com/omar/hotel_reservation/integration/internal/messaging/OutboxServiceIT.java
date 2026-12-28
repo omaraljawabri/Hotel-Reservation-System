@@ -1,8 +1,9 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.internal.messaging;
 
 import com.omar.hotel_reservation.domain.service.OutboxMetrics;
 import com.omar.hotel_reservation.domain.service.OutboxService;
 import com.omar.hotel_reservation.persistence.repository.OutboxEventRepository;
+import com.omar.hotel_reservation.testcontainer.AbstractIntegrationTest;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Span;
