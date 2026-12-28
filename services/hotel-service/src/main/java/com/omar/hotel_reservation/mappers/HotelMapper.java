@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.mappers;
 
-import com.omar.hotel_reservation.dtos.request.HotelRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.HotelRequestDTO;
 import com.omar.hotel_reservation.entities.Hotel;
 import org.springframework.stereotype.Service;
 

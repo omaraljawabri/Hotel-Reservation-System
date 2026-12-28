@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.unit.service;
 
-import com.omar.hotel_reservation.dtos.request.HotelPutRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.HotelPutRequestDTO;
 import com.omar.hotel_reservation.entities.Category;
 import com.omar.hotel_reservation.entities.Hotel;
 import com.omar.hotel_reservation.entities.Status;

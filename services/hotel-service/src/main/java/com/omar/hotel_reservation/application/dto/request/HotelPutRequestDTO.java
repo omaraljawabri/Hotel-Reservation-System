@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.dtos.request;
+package com.omar.hotel_reservation.application.dto.request;
 
 import com.omar.hotel_reservation.entities.Category;
 import com.omar.hotel_reservation.entities.Status;

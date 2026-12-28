@@ -1,7 +1,7 @@
-package com.omar.hotel_reservation.controllers;
+package com.omar.hotel_reservation.application.controller;
 
-import com.omar.hotel_reservation.dtos.request.HotelPutRequestDTO;
-import com.omar.hotel_reservation.dtos.request.HotelRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.HotelPutRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.HotelRequestDTO;
 import com.omar.hotel_reservation.entities.Hotel;
 import com.omar.hotel_reservation.handler.ErrorMessage;
 import com.omar.hotel_reservation.service.HotelService;
