@@ -88,6 +88,10 @@ public class RoomService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", id)));
     }
 
+    public List<Room> findAllByIds(List<Long> ids) {
+        return roomRepository.findAllById(ids);
+    }
+
     public Page<Room> findAllPaginated(int page, int quantity){
         return roomRepository.findAll(PageRequest.of(page, quantity));
     }
