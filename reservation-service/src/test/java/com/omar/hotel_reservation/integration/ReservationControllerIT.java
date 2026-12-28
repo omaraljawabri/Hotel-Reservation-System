@@ -230,6 +230,17 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         assertThat(repository.findById(id).orElseThrow().getStatus()).isEqualTo(Status.CONFIRMED);
     }
 
+    @ParameterizedTest(name = "{0} {1} -> {2}")
+    @CsvSource({"351, BRL, 200", "350.99, BRL, 400", "351.00, USD, 400"})
+    @DisplayName("updateReservation confirms only when the total is the one that was paid")
+    void updateReservation_ReturnsStatus_WhenTotalIsSent(String amount, String currency, int status) throws Exception {
+        Long id = repository.save(createReservation(Status.PENDING)).getId();
+
+        assertThat(update("""
+                {"id": %d, "status": "CONFIRMED", "expectedTotalAmount": %s, "expectedCurrency": "%s"}
+                """.formatted(id, amount, currency))).isEqualTo(status);
+    }
+
     @Test
     @DisplayName("me returns only the reservations of the authenticated user")
     void findMyReservations_ReturnsOwnReservations_WhenUserIsAuthenticated() throws Exception {
