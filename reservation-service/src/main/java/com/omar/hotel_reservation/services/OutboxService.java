@@ -34,6 +34,7 @@ public class OutboxService {
     private final JsonMapper jsonMapper;
     private final Tracer tracer;
     private final Propagator propagator;
+    private final OutboxMetrics metrics;
 
     // Saved with the change that caused the event: either both exist or neither does
     @Transactional(propagation = Propagation.MANDATORY)
@@ -60,6 +61,7 @@ public class OutboxService {
                 return;
             }
             repository.delete(event);
+            metrics.countSent(event.getTopic());
         }
     }
 
