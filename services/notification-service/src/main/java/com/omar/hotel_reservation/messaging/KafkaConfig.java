@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.kafka;
+package com.omar.hotel_reservation.messaging;
 
 import com.omar.hotel_reservation.exceptions.EmailRejectedException;
 import jakarta.mail.MessagingException;

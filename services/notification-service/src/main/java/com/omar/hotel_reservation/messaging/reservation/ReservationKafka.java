@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.producers.reservation;
+package com.omar.hotel_reservation.messaging.reservation;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

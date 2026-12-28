@@ -1,10 +1,10 @@
 package com.omar.hotel_reservation.services;
 
 import com.omar.hotel_reservation.entities.NotificationType;
+import com.omar.hotel_reservation.messaging.payment.PaymentKafka;
+import com.omar.hotel_reservation.messaging.reservation.ReservationKafka;
 import com.omar.hotel_reservation.persistence.entity.Notification;
 import com.omar.hotel_reservation.persistence.repository.NotificationRepository;
-import com.omar.hotel_reservation.producers.payment.PaymentKafka;
-import com.omar.hotel_reservation.producers.reservation.ReservationKafka;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

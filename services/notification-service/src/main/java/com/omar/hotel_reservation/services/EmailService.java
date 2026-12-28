@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.services;
 
 import com.omar.hotel_reservation.exceptions.EmailRejectedException;
-import com.omar.hotel_reservation.producers.payment.PaymentKafka;
-import com.omar.hotel_reservation.producers.reservation.ReservationKafka;
+import com.omar.hotel_reservation.messaging.payment.PaymentKafka;
+import com.omar.hotel_reservation.messaging.reservation.ReservationKafka;
 import jakarta.mail.MessagingException;
 import jakarta.mail.SendFailedException;
 import jakarta.mail.internet.MimeMessage;
