@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -13,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.greaterThan;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -26,6 +28,18 @@ class HotelControllerIT extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @ParameterizedTest
+    @ValueSource(longs = {11, 15})
+    @DisplayName("hotels used by the rooms of the migrations exist, and a new hotel gets the next id")
+    void createHotel_ReturnsNextId_WhenMigrationsInsertedIds(Long id) throws Exception {
+        mockMvc.perform(get(ROOT_URL + "/" + id).header("Authorization", bearerToken("USER")))
+                .andExpect(status().isOk());
+        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(HOTEL))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id", greaterThan(15)));
+    }
 
     @Test
     @DisplayName("findHotelsByIds returns the hotels that exist")
