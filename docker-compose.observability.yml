@@ -1,0 +1,88 @@
+# Observabilidade, opcional. Para usar, defina no .env:
+# COMPOSE_FILE=docker-compose.yml:docker-compose.observability.yml
+
+x-tracing: &tracing
+  environment:
+    MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4318/v1/traces
+
+services:
+  gateway-service:
+    <<: *tracing
+
+  hotel-service:
+    <<: *tracing
+
+  room-service:
+    <<: *tracing
+
+  reservation-service:
+    <<: *tracing
+
+  payment-service:
+    <<: *tracing
+
+  notification-service:
+    <<: *tracing
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    command:
+      - -config.file=/etc/tempo/tempo.yml
+      - -backend-scheduler.provider.work.compaction.block-retention=48h
+      - -backend-worker.compaction.block-retention=48h
+    volumes:
+      - ./infra/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?defina GRAFANA_PASSWORD no arquivo .env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      # A primeira subida cria o banco do Grafana
+      start_period: 5m
+      start_interval: 5s
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    depends_on:
+      - prometheus
+      - tempo
+
+volumes:
+  prometheus-data:
+  tempo-data:
+  grafana-data:

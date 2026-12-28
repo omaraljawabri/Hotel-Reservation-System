@@ -57,3 +57,4 @@ hotel-reservation:
     expiration-initial-delay: 1m
   outbox:
     interval: 500ms
+    metrics-interval: 15s

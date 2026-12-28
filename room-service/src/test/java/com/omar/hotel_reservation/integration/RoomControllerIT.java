@@ -2,6 +2,7 @@ package com.omar.hotel_reservation.integration;
 
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
+import com.omar.hotel_reservation.repositories.RoomRepository;
 import com.omar.hotel_reservation.utils.Category;
 import com.omar.hotel_reservation.utils.Status;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.util.Optional;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -32,6 +34,9 @@ class RoomControllerIT extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private RoomRepository repository;
 
     @MockitoBean
     private HotelClient hotelClient;
@@ -94,6 +99,21 @@ class RoomControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.pricePerNight").value(99.90))
                 .andExpect(jsonPath("$.currency").value("BRL"))
                 .andExpect(jsonPath("$.roomNumber").value(401));
+    }
+
+    @Test
+    @DisplayName("updateRoom saves the hotel that was sent")
+    void updateRoom_SavesHotel_WhenHotelIsSent() throws Exception {
+        when(hotelClient.findHotelById(2L)).thenReturn(Optional.of(new HotelResponseDTO(2L, "Other Hotel", null, null,
+                "Brasil", "GO", "Goiania", null, Status.ACTIVE, Category.FIVE_STAR)));
+
+        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"id": 4, "hotelId": 2}
+                                """))
+                .andExpect(status().isOk());
+
+        assertThat(repository.findById(4L).orElseThrow().getHotelId()).isEqualTo(2L);
     }
 
     @ParameterizedTest

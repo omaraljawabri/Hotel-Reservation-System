@@ -48,3 +48,4 @@ springdoc:
 hotel-reservation:
   outbox:
     interval: 500ms
+    metrics-interval: 15s

@@ -13,6 +13,37 @@ A hotel reservation system project based on  microservices architecture using Sp
 - **Reservation Service**: This service is responsible for handling reservation data. It knows which rooms are available in a period, calculates the total of the stay and doesn't allow two reservations of the same room at the same time.
 - **Room Service**: This service is responsible for handling room data, like the price per night and if the room is in operation or under maintenance.
 
+```mermaid
+flowchart LR
+    client([Client]) --> gateway[gateway-service]
+    client -. login .-> keycloak[Keycloak]
+    gateway --> hotel[hotel-service]
+    gateway --> room[room-service]
+    gateway --> reservation[reservation-service]
+    gateway --> payment[payment-service]
+    room --> hotel
+    reservation --> hotel & room
+    payment --> hotel & room & reservation
+    reservation <-- events --> kafka{{Kafka}}
+    payment <-- events --> kafka
+    kafka -- events --> notification[notification-service]
+    notification --> mail[Email server]
+```
+
+All services also use **config-service** for their settings and **discovery-service** to find each other.
+
+## 🧭 Architecture decisions
+
+| Decision | Reason |
+|---|---|
+| Keycloak instead of an own authentication service | Registration, email confirmation, login and token signing are solved problems, and the services only need the public key to validate a token |
+| Services call each other directly, not through the gateway | The gateway is the entrance for clients. Internal calls don't depend on it, and Eureka already knows the addresses |
+| Availability belongs to **reservation-service** | It depends on the dates of the reservations, so an exclusion constraint in a single database can refuse two reservations of the same period |
+| The price is calculated on the server and stored on the reservation | The client can't choose how much to pay, and a new price doesn't change existing reservations |
+| Payments confirm reservations through events | A payment doesn't fail because **reservation-service** is down. In exchange, the confirmation arrives shortly after the answer |
+| Transactional outbox with polling | An event exists only if its change was saved. A few hundred milliseconds of delay are acceptable, so change data capture wasn't worth another component |
+| One database per service | Services only depend on the API and the events of each other |
+
 ## 🔑 Authentication and authorization
 Keycloak manages the users: registration, email verification, login and password recovery. The gateway and the services only validate the tokens it issues.
 
@@ -66,10 +97,24 @@ The values in `.env.example` are for local development only. The `.env` file is 
 | `RESERVATION_EXPIRATION` | How long a reservation waits for the payment before the room becomes available again (`30m` by default) |
 | `APP_BASE_URL` | Public address of the gateway |
 | `MAIL_FROM` | Sender of the emails |
+| `COMPOSE_FILE` | Optional, starts the [observability](#-observability) containers too |
+| `GRAFANA_PASSWORD` | Password of the Grafana `admin` user, only needed for the observability |
 
-PostgreSQL and MongoDB only read their credentials when the volume is created, and Keycloak only imports the realm on the first start. If you change them later, recreate the volumes with `docker compose down -v`, which **deletes all data**.
+PostgreSQL and MongoDB only read their credentials when the volume is created, Keycloak only imports the realm on the first start, and Grafana only sets its password on the first start. If you change them later, recreate the volumes with `docker compose down -v`, which **deletes all data**.
 
 All the other settings are in the **config-service**, in `src/main/resources/configurations`.
+
+## 📈 Observability
+
+Optional, because of the memory: give Docker at least 6 GB to run everything together. Uncomment `COMPOSE_FILE` in your `.env` file and run `docker compose up -d` again.
+
+- **Grafana**: http://localhost:3000, user `admin` and the password in `GRAFANA_PASSWORD`. The *Hotel Reservation System* dashboard shows reservations, payments, response times, errors, pending events and circuit breakers.
+- **Traces**: in Grafana, open *Explore* and choose *Tempo*. A payment can be followed from the gateway to the email, including the events sent through Kafka.
+- **Metrics**: Prometheus finds the services through Eureka: http://localhost:9090/targets
+
+The logs written during a request have its trace id, even without these containers: `docker compose logs | grep <trace id>`
+
+To turn it off, comment `COMPOSE_FILE` again and run `docker compose up -d --remove-orphans`.
 
 ## 🧑‍💻 How to run a service outside Docker
 
@@ -112,5 +157,6 @@ The Keycloak console is at http://localhost:8081 and the Eureka dashboard at htt
 - Resilience4j
 - Keycloak
 - Testcontainers
+- OpenTelemetry, Prometheus, Tempo and Grafana
 - GitHub Actions
 - MailDev

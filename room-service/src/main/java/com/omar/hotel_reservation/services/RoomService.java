@@ -59,6 +59,9 @@ public class RoomService {
     }
 
     private Room validateFields(RoomPutRequestDTO roomPutRequestDTO, Room room){
+        if (roomPutRequestDTO.hotelId() != null){
+            room.setHotelId(roomPutRequestDTO.hotelId());
+        }
         if (roomPutRequestDTO.roomNumber() != null){
             room.setRoomNumber(roomPutRequestDTO.roomNumber());
         }

@@ -51,7 +51,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for update a room",
             method = "PUT",
-            description = "Needs ROLE_ADMIN to be accessed")
+            description = "Needs ROLE_ADMIN to be accessed. Existing reservations keep the hotel where they were made")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
