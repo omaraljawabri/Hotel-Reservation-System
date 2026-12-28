@@ -4,7 +4,7 @@ import com.omar.hotel_reservation.application.dto.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.application.dto.request.RefundRequestDTO;
 import com.omar.hotel_reservation.application.dto.response.PaymentResponseDTO;
 import com.omar.hotel_reservation.configuration.security.AuthenticatedUser;
-import com.omar.hotel_reservation.services.PaymentService;
+import com.omar.hotel_reservation.domain.service.PaymentService;
 import com.omar.hotel_reservation.shared.exception.ErrorMessage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
