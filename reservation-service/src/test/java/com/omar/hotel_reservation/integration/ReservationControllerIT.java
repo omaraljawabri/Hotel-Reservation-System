@@ -14,16 +14,14 @@ import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
@@ -41,12 +39,11 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.USER_ID;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -60,6 +57,9 @@ class ReservationControllerIT extends AbstractIntegrationTest {
             "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR);
 
     private static final BigDecimal PRICE = new BigDecimal("175.50");
+
+    // Each test uses its own room, so the reservations of one don't get in the way of the others
+    private static final AtomicLong ROOM_IDS = new AtomicLong(1000);
 
     @Autowired
     private MockMvc mockMvc;
@@ -130,7 +130,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @CsvSource({"OWNER, USER, 200", "ANOTHER, USER, 404", "ANOTHER, ADMIN, 200", "ANOTHER, SERVICE, 403"})
     @DisplayName("cancelReservation is allowed only to the owner and ADMIN")
     void cancelReservation_CancelsReservation_WhenCallerHasAccess(String caller, String role, int status) throws Exception {
-        mockHotelAndRoom(RoomStatus.RESERVED);
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
         Long id = repository.save(createReservation(Status.PENDING)).getId();
 
         mockMvc.perform(post(ROOT_URL + "/cancel/" + id).header("Authorization", bearerToken(callerId(caller), role)))
@@ -159,7 +159,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("me returns only the reservations of the authenticated user")
     void findMyReservations_ReturnsOwnReservations_WhenUserIsAuthenticated() throws Exception {
-        mockHotelAndRoom(RoomStatus.RESERVED);
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
         UUID userId = UUID.randomUUID();
         Reservation pending = createReservation(Status.PENDING);
         Reservation confirmed = createReservation(Status.CONFIRMED);
@@ -195,13 +195,50 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("cancelReservation is accepted only once when requests arrive at the same time")
     void cancelReservation_CancelsOnce_WhenRequestsAreSimultaneous() throws Exception {
-        mockHotelAndRoom(RoomStatus.RESERVED);
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
         Long id = repository.save(createReservation(Status.PENDING)).getId();
 
         List<Integer> statuses = performAtTheSameTime(() -> mockMvc.perform(post(ROOT_URL + "/cancel/" + id)
                 .header("Authorization", bearerToken("USER"))).andReturn().getResponse().getStatus());
 
         assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 400);
+    }
+
+    @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now -> {2}")
+    @CsvSource({"10, 15, 400", "8, 11, 400", "14, 20, 400", "11, 12, 400", "8, 20, 400", "8, 10, 201", "15, 16, 201", "40, 42, 201"})
+    @DisplayName("createReservation is refused only when the period overlaps another reservation of the room")
+    void createReservation_ReturnsStatus_WhenRoomIsReservedFromDay10ToDay15(int checkIn, int checkOut, int status) throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Long roomId = ROOM_IDS.incrementAndGet();
+        LocalDate today = LocalDate.now();
+        assertThat(reserve(roomId, today.plusDays(10), today.plusDays(15))).isEqualTo(201);
+
+        assertThat(reserve(roomId, today.plusDays(checkIn), today.plusDays(checkOut))).isEqualTo(status);
+    }
+
+    @RepeatedTest(5)
+    @DisplayName("createReservation is accepted only once when requests arrive at the same time")
+    void createReservation_ReservesOnce_WhenRequestsAreSimultaneous() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Long roomId = ROOM_IDS.incrementAndGet();
+        LocalDate checkIn = LocalDate.now().plusDays(10);
+
+        List<Integer> statuses = performAtTheSameTime(() -> reserve(roomId, checkIn, checkIn.plusDays(2)));
+
+        assertThat(statuses).containsOnlyOnce(201).containsOnly(201, 400);
+    }
+
+    @Test
+    @DisplayName("cancelReservation releases the period for another reservation")
+    void cancelReservation_ReleasesPeriod_WhenReservationIsCancelled() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Reservation reservation = repository.save(createReservation(Status.CONFIRMED));
+        assertThat(reserve(reservation.getRoomId(), reservation.getCheckInDate(), reservation.getCheckOutDate())).isEqualTo(400);
+
+        mockMvc.perform(post(ROOT_URL + "/cancel/" + reservation.getId()).header("Authorization", bearerToken("USER")))
+                .andExpect(status().isOk());
+
+        assertThat(reserve(reservation.getRoomId(), reservation.getCheckInDate(), reservation.getCheckOutDate())).isEqualTo(201);
     }
 
     @Test
@@ -215,21 +252,6 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                                 """.formatted(LocalDate.now().plusDays(10), LocalDate.now().plusDays(12))))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.statusCode").value(503));
-    }
-
-    @Test
-    @DisplayName("createReservation returns 404 when the room no longer exists")
-    void createReservation_Returns404_WhenRoomNoLongerExists() throws Exception {
-        mockHotelAndRoom(RoomStatus.AVAILABLE);
-        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.NOT_FOUND,
-                "Not Found", HttpHeaders.EMPTY, new byte[0], null))).when(roomClient).updateRoom(any());
-
-        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
-                        .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"hotelId": 1, "roomId": 1, "checkInDate": "%s", "checkOutDate": "%s"}
-                                """.formatted(LocalDate.now().plusDays(10), LocalDate.now().plusDays(12))))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.statusCode").value(404));
     }
 
     private List<Integer> performAtTheSameTime(Callable<Integer> request) throws Exception {
@@ -248,15 +270,26 @@ class ReservationControllerIT extends AbstractIntegrationTest {
 
     private void mockHotelAndRoom(RoomStatus status){
         when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(HOTEL));
-        when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {
+        when(roomClient.findRoomById(anyLong())).thenAnswer(invocation -> {
             Thread.sleep(200);
-            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, status, PRICE, "BRL"));
+            return Optional.of(createRoom(invocation.getArgument(0), status));
         });
+    }
+
+    private RoomResponseDTO createRoom(Long id, RoomStatus status){
+        return new RoomResponseDTO(id, 101, 1L, 2, RoomType.DOUBLE, status, PRICE, "BRL");
+    }
+
+    private int reserve(Long roomId, LocalDate checkIn, LocalDate checkOut) throws Exception {
+        return mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"hotelId": 1, "roomId": %d, "checkInDate": "%s", "checkOutDate": "%s"}
+                        """.formatted(roomId, checkIn, checkOut))).andReturn().getResponse().getStatus();
     }
 
     private Reservation createReservation(Status status){
         LocalDate checkIn = LocalDate.now().plusDays(10);
-        return Reservation.builder().hotelId(1L).roomId(1L).userId(USER_ID).guestFirstName("Ana").guestLastName("Silva")
+        return Reservation.builder().hotelId(1L).roomId(ROOM_IDS.incrementAndGet()).userId(USER_ID).guestFirstName("Ana").guestLastName("Silva")
                 .guestEmail("ana@example.com").checkInDate(checkIn).checkOutDate(checkIn.plusDays(2))
                 .bookingDate(LocalDateTime.now()).status(status).build();
     }

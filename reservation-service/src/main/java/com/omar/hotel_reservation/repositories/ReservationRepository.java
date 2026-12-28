@@ -15,6 +15,10 @@ import java.util.UUID;
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
     List<Reservation> findAllByUserId(UUID userId);
     List<Reservation> findAllByUserIdAndStatus(UUID userId, Status status);
+    @Query("SELECT COUNT(r) > 0 FROM Reservation r WHERE r.roomId = :roomId AND r.status <> Status.CANCELLED " +
+            "AND r.checkInDate < :checkOutDate AND r.checkOutDate > :checkInDate")
+    boolean existsInPeriod(@Param("roomId") Long roomId, @Param("checkInDate") LocalDate checkInDate, @Param("checkOutDate") LocalDate checkOutDate);
+
     // The condition is checked by the database, so only one of the simultaneous requests cancels the reservation
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Reservation r SET r.status = Status.CANCELLED, r.cancellationDate = :cancellationDate " +

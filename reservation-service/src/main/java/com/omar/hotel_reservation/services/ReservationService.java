@@ -4,7 +4,6 @@ import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.request.ReservationPutRequestDTO;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
-import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
@@ -20,6 +19,8 @@ import com.omar.hotel_reservation.utils.HotelStatus;
 import com.omar.hotel_reservation.utils.RoomStatus;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +59,7 @@ public class ReservationService {
         reservation.setStatus(Status.PENDING);
         reservation.setBookingDate(LocalDateTime.now());
         setTotal(reservation, roomResponseDTO);
+        Reservation reservationSaved = saveReservation(reservation);
         confirmReservationProducer.sendConfirmReservationTopic(new ReservationKafka(
                 reservation.getGuestFirstName(),
                 reservation.getGuestLastName(),
@@ -70,8 +72,6 @@ public class ReservationService {
                 reservation.getCheckInDate(),
                 reservation.getCheckOutDate()
         ));
-        updateRoom(roomResponseDTO, RoomStatus.RESERVED);
-        Reservation reservationSaved = repository.save(reservation);
         return mapper.toReservationResponse(reservationSaved, hotelResponseDTO, roomResponseDTO);
     }
 
@@ -108,7 +108,6 @@ public class ReservationService {
                 reservation.getCheckInDate(),
                 reservation.getCheckOutDate()
         ));
-        updateRoom(roomResponseDTO, RoomStatus.AVAILABLE);
     }
 
     public ReservationGetResponseDTO findById(Long id, AuthenticatedUser user) {
@@ -143,6 +142,20 @@ public class ReservationService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
     }
 
+    // The query gives the answer in the usual case, and the exclusion constraint refuses a simultaneous reservation
+    private Reservation saveReservation(Reservation reservation){
+        BusinessException notAvailable = new BusinessException(String.format("Room with id: %d is not available from %s to %s",
+                reservation.getRoomId(), reservation.getCheckInDate(), reservation.getCheckOutDate()));
+        if (repository.existsInPeriod(reservation.getRoomId(), reservation.getCheckInDate(), reservation.getCheckOutDate())){
+            throw notAvailable;
+        }
+        try {
+            return repository.saveAndFlush(reservation);
+        } catch (DataIntegrityViolationException | PessimisticLockingFailureException exception) {
+            throw notAvailable;
+        }
+    }
+
     // Kept in the reservation, so a new price for the room doesn't change what was agreed with the guest
     private void setTotal(Reservation reservation, RoomResponseDTO roomResponseDTO){
         long nights = ChronoUnit.DAYS.between(reservation.getCheckInDate(), reservation.getCheckOutDate());
@@ -164,17 +177,6 @@ public class ReservationService {
     private RoomResponseDTO validateRoom(Long roomId){
         return roomClient.findRoomById(roomId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomId)));
-    }
-
-    private void updateRoom(RoomResponseDTO roomResponseDTO, RoomStatus status){
-        roomClient.updateRoom(new RoomRequestDTO(
-                roomResponseDTO.id(),
-                roomResponseDTO.roomNumber(),
-                roomResponseDTO.hotelId(),
-                roomResponseDTO.capacity(),
-                roomResponseDTO.type(),
-                status
-        ));
     }
 
     private List<UserReservationResponseDTO> forEachReservation(List<Reservation> reservations){

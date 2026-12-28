@@ -3,8 +3,8 @@ package com.omar.hotel_reservation.unit.service;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
-import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
+import com.omar.hotel_reservation.dtos.response.ReservationResponseDTO;
 import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
@@ -73,27 +73,43 @@ class ReservationServiceTest {
     void setup(){
         lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
-        lenient().when(repository.save(any(Reservation.class))).then(returnsFirstArg());
+        lenient().when(repository.saveAndFlush(any(Reservation.class))).then(returnsFirstArg());
         lenient().when(repository.cancel(eq(1L), any())).thenReturn(1);
     }
 
     @Test
-    @DisplayName("createReservation saves a pending reservation and reserves the room")
-    void createReservation_ReservesRoom_WhenRoomIsAvailable() {
+    @DisplayName("createReservation saves a pending reservation with the total of the period")
+    void createReservation_CalculatesTotal_WhenRoomIsAvailable() {
         mockRoom(1L, RoomStatus.AVAILABLE);
 
-        assertThat(reservationService.createReservation(createRequest(), USER).status()).isEqualTo(Status.PENDING);
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.RESERVED));
+        ReservationResponseDTO reservation = reservationService.createReservation(createRequest(), USER);
+
+        assertThat(reservation.status()).isEqualTo(Status.PENDING);
+        assertThat(reservation.totalAmount()).isEqualByComparingTo("351.00");
+        assertThat(reservation.currency()).isEqualTo("BRL");
     }
 
     @Test
-    @DisplayName("createReservation throws BusinessException when room is not available")
-    void createReservation_ThrowsBusinessException_WhenRoomIsNotAvailable() {
-        mockRoom(1L, RoomStatus.OCCUPIED);
+    @DisplayName("createReservation throws BusinessException when room is under maintenance")
+    void createReservation_ThrowsBusinessException_WhenRoomIsUnderMaintenance() {
+        mockRoom(1L, RoomStatus.MAINTENANCE);
 
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
-        verify(repository, never()).save(any());
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("createReservation throws BusinessException and doesn't notify when room is reserved in the period")
+    void createReservation_ThrowsBusinessException_WhenRoomIsReservedInThePeriod() {
+        mockRoom(1L, RoomStatus.AVAILABLE);
+        when(repository.existsInPeriod(1L, CHECK_IN, CHECK_IN.plusDays(2))).thenReturn(true);
+
+        assertThatExceptionOfType(BusinessException.class)
+                .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
+
+        verify(repository, never()).saveAndFlush(any());
+        verifyNoInteractions(confirmReservationProducer);
     }
 
     @Test
@@ -106,16 +122,16 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("cancelReservation cancels the reservation and releases the room")
-    void cancelReservation_ReleasesRoom_WhenReservationHasNotStarted() {
-        mockRoom(1L, RoomStatus.RESERVED);
+    @DisplayName("cancelReservation cancels the reservation and notifies the guest")
+    void cancelReservation_CancelsReservation_WhenReservationHasNotStarted() {
+        mockRoom(1L, RoomStatus.AVAILABLE);
         Reservation reservation = createReservation(CHECK_IN);
         when(repository.findById(1L)).thenReturn(Optional.of(reservation));
 
         reservationService.cancelReservation(1L, USER);
 
         verify(repository).cancel(eq(1L), any());
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.AVAILABLE));
+        verify(cancelReservationProducer).sendCancelReservationTopic(any());
     }
 
     @Test
@@ -128,7 +144,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("cancelReservation throws BusinessException and keeps the room when reservation is already cancelled")
+    @DisplayName("cancelReservation throws BusinessException when reservation is already cancelled")
     void cancelReservation_ThrowsBusinessException_WhenReservationIsCancelled() {
         when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
         when(repository.cancel(eq(1L), any())).thenReturn(0);
@@ -136,7 +152,7 @@ class ReservationServiceTest {
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> reservationService.cancelReservation(1L, USER));
 
-        verify(roomClient, never()).updateRoom(any());
+        verifyNoInteractions(cancelReservationProducer);
     }
 
     @Test
@@ -153,7 +169,7 @@ class ReservationServiceTest {
     @Test
     @DisplayName("cancelReservation notifies the guest when who cancels is an ADMIN")
     void cancelReservation_NotifiesGuest_WhenUserIsAdmin() {
-        mockRoom(1L, RoomStatus.RESERVED);
+        mockRoom(1L, RoomStatus.AVAILABLE);
         when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
 
         reservationService.cancelReservation(1L, ADMIN);
