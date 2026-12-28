@@ -1,0 +1,56 @@
+@startuml c4-conteineres-requisicoes
+!include <C4/C4_Container>
+
+title C4 nível 2: contêineres do Hotel Reservation System, requisições
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 80
+skinparam ranksep 80
+skinparam wrapWidth 300
+skinparam maxMessageSize 240
+HIDE_STEREOTYPE()
+
+Person(client, "Hóspede ou administrador", "Usa a API", $type="Pessoa")
+Container_Ext(keycloak, "Keycloak", "Keycloak 26.8", "Guarda as contas e as permissões.\nO gateway e os serviços validam\nos tokens que ele assina")
+
+Boundary(system, "Hotel Reservation System", "Sistema") {
+  Container(gateway, "gateway-service", "Spring Cloud Gateway", "Única entrada para os clientes:\nvalida o token e encaminha\na requisição ao serviço certo")
+
+  Boundary(platform, "Usados por todos os serviços", "Grupo") {
+    Container(config, "config-service", "Spring Cloud Config", "Entrega as configurações\nquando um serviço inicia")
+    Container(discovery, "discovery-service", "Eureka", "Sabe o endereço\nde cada serviço")
+  }
+
+  Boundary(business, "Serviços de negócio, cada um com o próprio banco", "Java 21, Spring Boot 4") {
+    Container(payment, "payment-service", "Spring MVC", "Pagamentos e reembolsos")
+    Container(reservation, "reservation-service", "Spring MVC", "Reservas, disponibilidade\ne total da estadia")
+    Container(room, "room-service", "Spring MVC", "Quartos e seus preços")
+    Container(hotel, "hotel-service", "Spring MVC", "Hotéis")
+
+    ContainerDb(paymentDb, "Banco de pagamentos", "PostgreSQL 17", "Pagamentos e\neventos a enviar")
+    ContainerDb(reservationDb, "Banco de reservas", "PostgreSQL 17", "Reservas e\neventos a enviar")
+    ContainerDb(roomDb, "Banco de quartos", "PostgreSQL 17", "Quartos")
+    ContainerDb(hotelDb, "Banco de hotéis", "PostgreSQL 17", "Hotéis")
+  }
+}
+
+Rel_R(client, keycloak, "Cadastra-se e faz login", "OpenID Connect")
+Rel_D(client, gateway, "Usa a API", "HTTP/JSON")
+Lay_R(gateway, config)
+Lay_R(config, discovery)
+Rel_D(gateway, business, "Encaminha\npelo caminho", "HTTP")
+
+Rel_D(payment, reservation, "Consulta a reserva", "HTTP")
+Rel_D(payment, room, "Consulta o quarto", "HTTP")
+Rel_D(payment, hotel, "Consulta\no hotel", "HTTP")
+Rel_D(reservation, room, "Consulta os quartos", "HTTP")
+Rel_D(reservation, hotel, "Consulta o hotel", "HTTP")
+Rel_D(room, hotel, "Consulta o hotel", "HTTP")
+
+Rel_L(payment, paymentDb, "Lê e grava", "JDBC")
+Rel_L(reservation, reservationDb, "Lê e grava", "JDBC")
+Rel_L(room, roomDb, "Lê e grava", "JDBC")
+Rel_L(hotel, hotelDb, "Lê e grava", "JDBC")
+
+@enduml

@@ -1,179 +1,163 @@
-# 🏨 Hotel Reservation System 
+# 🏨 Hotel Reservation System
 
-A hotel reservation system project based on  microservices architecture using Spring Cloud and Docker
+Sistema de reservas de hotel com arquitetura de microsserviços, feito com Java, Spring Cloud e Docker.
 
-## 🍃 Microservices Architecture
-### This project basically consists of 8 modules:
-- **Config Service**: This service basically manage the configuration of all another services, like application.yml or .properties files, etc.
-- **Discovery Service**: This service is responsible for registry all another services using Eureka Service Discovery.
-- **Gateway Service**: This service is responsible for handle client requests and route them to the correct service, centralizing all requests. Spring Cloud Gateway was used here.
-- **Hotel Service**: This service is responsible for handling hotel data. 
-- **Notification Service**: This service is basically responsible for sending emails with important informations about reservations, payments, etc.
-- **Payment Service**: This service is responsible for handling payment data.
-- **Reservation Service**: This service is responsible for handling reservation data. It knows which rooms are available in a period, calculates the total of the stay and doesn't allow two reservations of the same room at the same time.
-- **Room Service**: This service is responsible for handling room data, like the price per night and if the room is in operation or under maintenance.
+## 🍃 Arquitetura
 
-### Context
-Who uses the system and what it depends on ([source](docs/diagrams/c4-context.puml)):
+O projeto tem oito serviços, no diretório `services`:
 
-![C4 context diagram](docs/diagrams/c4-context.png)
+- **config-service**: entrega as configurações de todos os outros serviços
+- **discovery-service**: registra os serviços com o Eureka, para que um encontre o endereço do outro
+- **gateway-service**: única entrada para os clientes. Valida o token e encaminha cada requisição ao serviço certo, com o Spring Cloud Gateway
+- **hotel-service**: cuida dos hotéis
+- **room-service**: cuida dos quartos, do preço da diária e de quais estão em operação ou em manutenção
+- **reservation-service**: cuida das reservas. Sabe quais quartos estão livres em um período, calcula o total da estadia e não permite duas reservas do mesmo quarto no mesmo período
+- **payment-service**: cuida dos pagamentos e dos reembolsos
+- **notification-service**: envia os e-mails sobre reservas e pagamentos
 
-### Requests
-How a request goes through the services ([source](docs/diagrams/c4-containers.puml)):
+### Contexto
+Quem usa o sistema e do que ele depende ([fonte](docs/diagrams/c4-contexto.puml)):
 
-![C4 container diagram of the requests](docs/diagrams/c4-containers.png)
+![Diagrama C4 de contexto](docs/diagrams/c4-contexto.png)
 
-### Events
-What the services tell each other through Kafka ([source](docs/diagrams/c4-containers-events.puml)):
+### Requisições
+O caminho de uma requisição entre os serviços ([fonte](docs/diagrams/c4-conteineres-requisicoes.puml)):
 
-![C4 container diagram of the events](docs/diagrams/c4-containers-events.png)
+![Diagrama C4 de contêineres, com as requisições](docs/diagrams/c4-conteineres-requisicoes.png)
 
-The diagrams follow the [C4 model](https://c4model.com) and are written in PlantUML. After changing a source, render its image again:
+### Eventos
+O que os serviços informam uns aos outros pelo Kafka ([fonte](docs/diagrams/c4-conteineres-eventos.puml)):
+
+![Diagrama C4 de contêineres, com os eventos](docs/diagrams/c4-conteineres-eventos.png)
+
+Os diagramas seguem o [modelo C4](https://c4model.com) e são escritos em PlantUML. Depois de alterar um fonte, gere a imagem de novo:
 
 ```bash
-docker run --rm -i plantuml/plantuml:1.2025.10 -tpng -pipe < docs/diagrams/c4-context.puml > docs/diagrams/c4-context.png
+docker run --rm -i plantuml/plantuml:1.2025.10 -tpng -pipe < docs/diagrams/c4-contexto.puml > docs/diagrams/c4-contexto.png
 ```
 
-All services also use **config-service** for their settings and **discovery-service** to find each other.
+### Decisões de arquitetura
+O motivo de cada escolha, com as alternativas descartadas, está nas [ADRs](docs/adr/README.md).
 
-## 🧭 Architecture decisions
+## 🔑 Autenticação e autorização
+O Keycloak cuida dos usuários: cadastro, confirmação do e-mail, login e recuperação de senha. O gateway e os serviços só validam os tokens que ele emite.
 
-| Decision | Reason |
-|---|---|
-| Keycloak instead of an own authentication service | Registration, email confirmation, login and token signing are solved problems, and the services only need the public key to validate a token |
-| Services call each other directly, not through the gateway | The gateway is the entrance for clients. Internal calls don't depend on it, and Eureka already knows the addresses |
-| Availability belongs to **reservation-service** | It depends on the dates of the reservations, so an exclusion constraint in a single database can refuse two reservations of the same period |
-| The price is calculated on the server and stored on the reservation | The client can't choose how much to pay, and a new price doesn't change existing reservations |
-| Payments confirm reservations through events | A payment doesn't fail because **reservation-service** is down. In exchange, the confirmation arrives shortly after the answer |
-| Transactional outbox with polling | An event exists only if its change was saved. A few hundred milliseconds of delay are acceptable, so change data capture wasn't worth another component |
-| Permissions instead of roles in the code | The code says what each endpoint does, and Keycloak says who can do it |
-| One database per service | Services only depend on the API and the events of each other |
+Cada endpoint exige uma permissão no formato `recurso:acao`, como `room:create` ou `reservation:cancel`. O sufixo `-all`, como em `reservation:read-all`, dá acesso ao que é de outros usuários. As permissões são papéis do realm do Keycloak, agrupados por quem os usa:
 
-## 🔑 Authentication and authorization
-Keycloak manages the users: registration, email verification, login and password recovery. The gateway and the services only validate the tokens it issues.
+- **USER**: papel de todos que se cadastram. Pode fazer, pagar, cancelar e ver somente as próprias reservas
+- **ADMIN**: tem todas as permissões. O primeiro é criado com `ADMIN_EMAIL` e `ADMIN_PASSWORD`
+- **Serviços**: cada um tem a sua credencial e só as permissões de que precisa para chamar os outros. Por exemplo, só o **payment-service** pode ler as reservas
 
-Each endpoint needs a permission in the format `resource:action`, like `room:create` or `reservation:cancel`. The `-all` suffix, like `reservation:read-all`, gives access to what belongs to other users. The permissions are roles of the Keycloak realm, grouped by who uses them:
+Para dar um acesso diferente a alguém, altere os papéis no console do Keycloak. Nenhum serviço precisa mudar.
 
-- **USER**: role of everyone that registers. Can make, pay, cancel and see only their own reservations.
-- **ADMIN**: has all the permissions. The first one is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
-- **Services**: each one has its own credentials and only the permissions it needs to call the others. For example, only **payment-service** can read reservations.
-
-To give someone a different access, change the roles in the Keycloak console. No service needs to be changed.
-
-**Updating an existing installation**: Keycloak only imports the realm on the first start. If yours was created before these permissions, update it in this order. The users are kept.
+**Para atualizar uma instalação existente**: o Keycloak só importa o realm na primeira vez que inicia. Se o seu foi criado antes dessas permissões, atualize nesta ordem. Os usuários são mantidos.
 
 1. `docker compose build`
-2. `./scripts/update-keycloak-permissions.sh`, with Keycloak running. From here on, the previous version of the services doesn't accept payments
+2. `./scripts/update-keycloak-permissions.sh`, com o Keycloak no ar. A partir daqui, a versão anterior dos serviços não aceita pagamentos
 3. `docker compose up -d`
 
-A permission given or removed later is valid when the token is renewed, within 5 minutes.
+Uma permissão dada ou retirada depois passa a valer quando o token é renovado, em até 5 minutos.
 
-## 🛢️ Databases 
-Following a microservices architecture, each service in this project has its own database. The databases used by the services are PostgreSQL as SQL database and MongoDB as NOSQL database. The services **hotel-service**, **payment-service**, **reservation-service** and **room-service** used PostgreSQL as the database and FlyWay for database migrations. While **notification-service** used MongoDB as database.
+## 🛢️ Bancos de dados
+Cada serviço tem o próprio banco. **hotel-service**, **room-service**, **reservation-service** e **payment-service** usam PostgreSQL, com as migrações feitas pelo Flyway. O **notification-service** usa MongoDB.
 
-## Communication between microservices
-- **Asynchronous**: events go through Apache Kafka. They are used for the emails sent by **notification-service** and for the payments:
-  1. **payment-service** saves the payment and publishes the confirmation. The answer doesn't wait for the reservation.
-  2. **reservation-service** confirms the reservation. If it was cancelled, expired or changed meanwhile, the payment is refused.
-  3. **payment-service** refunds a refused payment.
-- **Synchronous**: when an answer is needed right away, the services call each other directly over HTTP, using Spring HTTP Service Clients. The address comes from Eureka and the load is balanced by Spring Cloud LoadBalancer.
+## 📡 Comunicação entre os serviços
+- **Assíncrona**: os eventos passam pelo Apache Kafka. São usados nos e-mails enviados pelo **notification-service** e nos pagamentos:
+  1. O **payment-service** grava o pagamento e publica a confirmação. A resposta não espera pela reserva
+  2. O **reservation-service** confirma a reserva. Se ela foi cancelada, expirou ou mudou nesse meio-tempo, o pagamento é recusado
+  3. O **payment-service** reembolsa o pagamento recusado
+- **Síncrona**: quando a resposta é necessária na hora, os serviços se chamam diretamente por HTTP, com os HTTP Service Clients do Spring. O endereço vem do Eureka, e o Spring Cloud LoadBalancer distribui as chamadas
 
-The events are saved in the database of the service, in the same transaction as the change (transactional outbox), and sent to Kafka afterwards. They aren't lost when Kafka is unavailable, and an event consumed twice has no effect the second time. A message that can't be processed goes to the `<topic>-dlt` topic.
+Os eventos são gravados no banco do serviço, na mesma transação da mudança (outbox transacional), e enviados ao Kafka depois. Eles não se perdem quando o Kafka está fora do ar, e um evento consumido duas vezes não tem efeito na segunda. A mensagem que não pode ser processada vai para o tópico `<tópico>-dlt`.
 
-All synchronous calls have a time limit and a circuit breaker (Resilience4j). When a required service is unavailable, the answer is `503`.
+Todas as chamadas síncronas têm tempo limite e circuit breaker (Resilience4j). Quando um serviço necessário está fora do ar, a resposta é `503`.
 
-## 📋 Requirements 
+## 📋 Requisitos
 
-- Docker Engine 25 or later with Docker Compose v2.20.2 or later
-- Only for the scripts: `curl`, `jq` and `openssl`
-- Only to run services outside Docker or the tests: Java 21
+- Docker Engine 25 ou mais recente, com Docker Compose v2.20.2 ou mais recente
+- Só para os scripts: `curl`, `jq` e `openssl`
+- Só para os testes ou para rodar os serviços fora do Docker: Java 21
 
-## ⚙️ How to start services locally with docker
+## ⚙️ Como executar com Docker
 
-1. Clone this repository
-2. Create your environment file: `cp .env.example .env`
-3. Start everything: `docker compose up -d --build`
-4. Follow the startup until all containers are healthy: `docker compose ps`
-5. The application is up! http://localhost:8080
+1. Clone este repositório
+2. Crie o arquivo de ambiente: `cp .env.example .env`
+3. Suba tudo: `docker compose up -d --build`
+4. Acompanhe até todos os contêineres ficarem saudáveis: `docker compose ps`
+5. A aplicação está no ar: http://localhost:8080
 
-**Note**: the first build downloads all dependencies and can take a while. The images are always built from the code in this repository.
+**Observação**: a primeira execução baixa todas as dependências e pode demorar. As imagens são sempre geradas com o código deste repositório.
 
-To stop the containers and keep the data, run `docker compose down`.
+Para parar os contêineres e manter os dados, execute `docker compose down`.
 
-## 🔐 Environment variables
+## 🔐 Variáveis de ambiente
 
-The values in `.env.example` are for local development only. The `.env` file is ignored by git.
+Os valores do `.env.example` são só para desenvolvimento local. O arquivo `.env` é ignorado pelo Git.
 
-| Variable | Description |
+| Variável | Descrição |
 |---|---|
-| `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL credentials |
-| `MONGO_USERNAME`, `MONGO_PASSWORD` | MongoDB credentials |
-| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Account of the Keycloak console |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First user with the ADMIN role |
-| `ROOM_SERVICE_CLIENT_SECRET`, `RESERVATION_SERVICE_CLIENT_SECRET`, `PAYMENT_SERVICE_CLIENT_SECRET` | Credentials used by each service to call the others |
-| `RESERVATION_EXPIRATION` | How long a reservation waits for the payment before the room becomes available again (`30m` by default) |
-| `APP_BASE_URL` | Public address of the gateway |
-| `MAIL_FROM` | Sender of the emails |
-| `COMPOSE_FILE` | Optional, starts the [observability](#-observability) containers too |
-| `GRAFANA_PASSWORD` | Password of the Grafana `admin` user, only needed for the observability |
+| `DB_USERNAME`, `DB_PASSWORD` | Credenciais do PostgreSQL |
+| `MONGO_USERNAME`, `MONGO_PASSWORD` | Credenciais do MongoDB |
+| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Conta do console do Keycloak |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Primeiro usuário com o papel ADMIN |
+| `ROOM_SERVICE_CLIENT_SECRET`, `RESERVATION_SERVICE_CLIENT_SECRET`, `PAYMENT_SERVICE_CLIENT_SECRET` | Credenciais que cada serviço usa para chamar os outros |
+| `RESERVATION_EXPIRATION` | Quanto tempo a reserva espera pelo pagamento antes de o quarto voltar a ficar disponível (`30m` por padrão) |
+| `APP_BASE_URL` | Endereço público do gateway |
+| `MAIL_FROM` | Remetente dos e-mails |
+| `COMPOSE_FILE` | Opcional, sobe também os contêineres da [observabilidade](#-observabilidade) |
+| `GRAFANA_PASSWORD` | Senha do usuário `admin` do Grafana, necessária só para a observabilidade |
 
-PostgreSQL and MongoDB only read their credentials when the volume is created, Keycloak only imports the realm on the first start, and Grafana only sets its password on the first start. If you change them later, recreate the volumes with `docker compose down -v`, which **deletes all data**.
+O PostgreSQL e o MongoDB só leem as credenciais quando o volume é criado. O Keycloak só importa o realm e o Grafana só define a senha na primeira vez que iniciam. Para mudar esses valores depois, recrie os volumes com `docker compose down -v`, que **apaga todos os dados**.
 
-All the other settings are in the **config-service**, in `services/config-service/src/main/resources/configurations`.
+Todas as outras configurações ficam no **config-service**, em `services/config-service/src/main/resources/configurations`.
 
-## 📈 Observability
+## 📈 Observabilidade
 
-Optional, because of the memory: give Docker at least 6 GB to run everything together. Uncomment `COMPOSE_FILE` in your `.env` file and run `docker compose up -d` again.
+É opcional por causa da memória: para rodar tudo junto, dê pelo menos 6 GB ao Docker. Tire o comentário de `COMPOSE_FILE` no `.env` e execute `docker compose up -d` de novo.
 
-- **Grafana**: http://localhost:3000, user `admin` and the password in `GRAFANA_PASSWORD`. The *Hotel Reservation System* dashboard shows reservations, payments, response times, errors, pending events and circuit breakers.
-- **Traces**: in Grafana, open *Explore* and choose *Tempo*. A payment can be followed from the gateway to the email, including the events sent through Kafka.
-- **Metrics**: Prometheus finds the services through Eureka: http://localhost:9090/targets
+- **Grafana**: http://localhost:3000, com o usuário `admin` e a senha de `GRAFANA_PASSWORD`. O painel *Hotel Reservation System* mostra reservas, pagamentos, tempos de resposta, erros, eventos pendentes e circuit breakers
+- **Rastreamento**: no Grafana, abra *Explore* e escolha *Tempo*. É possível seguir um pagamento do gateway até o e-mail, passando pelos eventos do Kafka
+- **Métricas**: o Prometheus encontra os serviços pelo Eureka: http://localhost:9090/targets
 
-The logs written during a request have its trace id, even without these containers: `docker compose logs | grep <trace id>`
+Os logs gravados durante uma requisição têm o id do rastreamento, mesmo sem esses contêineres: `docker compose logs | grep <id do rastreamento>`
 
-To turn it off, comment `COMPOSE_FILE` again and run `docker compose up -d --remove-orphans`.
+Para desligar, comente `COMPOSE_FILE` de novo e execute `docker compose up -d --remove-orphans`.
 
-## 🧑‍💻 How to run a service outside Docker
+## 🧑‍💻 Como executar um serviço fora do Docker
 
-1. Start only the databases, Keycloak, Kafka and MailDev: `docker compose -f docker-compose.infra.yml up -d`
-2. Run **config-service**, then **discovery-service**, then the services you need: `./mvnw -pl services/config-service spring-boot:run`
+1. Suba só os bancos, o Keycloak, o Kafka e o MailDev: `docker compose -f docker-compose.infra.yml up -d`
+2. Execute o **config-service**, depois o **discovery-service** e depois os serviços de que precisar: `./mvnw -pl services/config-service spring-boot:run`
 
-The services read the `.env` file from the repository root and use `localhost` addresses by default.
+Os serviços leem o arquivo `.env` da raiz do repositório e usam endereços `localhost` por padrão.
 
-## 🧪 Tests
+## 🧪 Testes
 
-- Unit tests: `./mvnw test`
-- Unit and integration tests: `./mvnw verify`. The integration tests use Testcontainers, so Docker must be running.
+- Testes unitários: `./mvnw test`
+- Testes unitários e de integração: `./mvnw verify`. Os de integração usam Testcontainers, então o Docker precisa estar no ar
 
-### Smoke test
+### Teste de fumaça
 
-With all the containers running, `./scripts/smoke-test.sh` goes through the complete flow: register, email confirmation, login, permissions, available rooms, reservation, payment and cancellation.
+Com todos os contêineres no ar, `./scripts/smoke-test.sh` percorre o fluxo completo: cadastro, confirmação do e-mail, login, permissões, quartos disponíveis, reserva, pagamento e cancelamento.
 
-The emails sent by the application can be seen in MailDev: http://localhost:1080
+Os e-mails enviados pela aplicação aparecem no MailDev: http://localhost:1080
 
-##  📄  Documentation 
+## 📄 Documentação da API
 
-Springdoc-openapi was used to document all services. The documentation is centralised in the gateway: `http://localhost:8080/webjars/swagger-ui/index.html`
+A documentação de todos os serviços é gerada com o Springdoc OpenAPI e fica reunida no gateway. Com a aplicação no ar, acesse http://localhost:8080/webjars/swagger-ui/index.html
 
-Choose the service at the top of the page. To call the endpoints, click on **Authorize**, keep `hotel-reservation-swagger` as the client and log in or register on Keycloak. The verification email arrives in MailDev.
+Escolha o serviço no topo da página. Para chamar os endpoints, clique em **Authorize**, mantenha `hotel-reservation-swagger` como cliente e entre ou cadastre-se no Keycloak. O e-mail de confirmação chega no MailDev.
 
-The Keycloak console is at http://localhost:8081 and the Eureka dashboard at http://localhost:8761. The other services aren't published outside Docker.
+O console do Keycloak fica em http://localhost:8081 e o painel do Eureka em http://localhost:8761. Os outros serviços não são publicados fora do Docker.
 
-**Note**: To access the documentation you need to run the application.
+## 💻 Tecnologias
 
-##  💻  Project used technologies
-
-- Java 21 
-- Spring Boot, JPA, Security and Cloud
-- Docker
-- PostgreSQL
-- FlyWay
-- MongoDB
-- Apache Kafka
-- Spring HTTP Service Clients
-- Resilience4j
+- Java 21
+- Spring Boot, JPA, Security e Cloud
+- Spring HTTP Service Clients e Resilience4j
 - Keycloak
+- PostgreSQL, Flyway e MongoDB
+- Apache Kafka
+- OpenTelemetry, Prometheus, Tempo e Grafana
+- Docker e GitHub Actions
 - Testcontainers
-- OpenTelemetry, Prometheus, Tempo and Grafana
-- GitHub Actions
 - MailDev

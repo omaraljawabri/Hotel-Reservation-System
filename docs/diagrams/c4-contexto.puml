@@ -1,0 +1,31 @@
+@startuml c4-contexto
+!include <C4/C4_Context>
+
+title C4 nível 1: contexto do Hotel Reservation System
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 400
+skinparam maxMessageSize 400
+skinparam nodesep 160
+skinparam ranksep 90
+HIDE_STEREOTYPE()
+
+Person(guest, "Hóspede", "Procura um quarto disponível,\nfaz a reserva e paga por ela", $type="Pessoa")
+Person(admin, "Administrador", "Mantém os hotéis, os quartos e os preços,\ne altera qualquer reserva", $type="Pessoa")
+
+System(system, "Hotel Reservation System", "Mostra os quartos livres em um período,\ncuida das reservas e dos pagamentos\ne avisa o hóspede do que aconteceu", $type="Sistema")
+
+System_Ext(keycloak, "Keycloak", "Provedor de identidade: guarda as contas\ne as permissões, e assina os tokens", $type="Sistema externo")
+System_Ext(email, "Servidor de e-mail", "Entrega os e-mails. No ambiente local,\no MailDev guarda todos em uma caixa", $type="Sistema externo")
+
+Lay_D(guest, admin)
+Rel_D(guest, system, "Busca, reserva, paga,\ncancela e pede reembolso", "HTTP/JSON")
+Rel_D(admin, system, "Cadastra hotéis e quartos\ne altera reservas", "HTTP/JSON")
+Rel_R(guest, keycloak, "Cadastra-se e faz login", "OpenID Connect")
+Rel_R(admin, keycloak, "Faz login", "OpenID Connect")
+Rel_R(system, keycloak, "Busca as chaves que validam\nos tokens e os tokens dos\npróprios serviços", "HTTP")
+Rel_D(system, email, "Envia os avisos de\nreservas e pagamentos", "SMTP")
+Rel_D(keycloak, email, "Envia a confirmação do e-mail\ne a recuperação de senha", "SMTP")
+
+@enduml
