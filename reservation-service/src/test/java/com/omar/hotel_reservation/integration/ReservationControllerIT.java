@@ -207,6 +207,21 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("updateReservation refuses a check in in the past, but lets a stay in progress be extended")
+    void updateReservation_ReturnsBadRequest_WhenNewCheckInIsInThePast() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        Reservation future = repository.save(createReservation(Status.CONFIRMED));
+        Reservation inProgress = createReservation(Status.CONFIRMED);
+        inProgress.setCheckInDate(yesterday);
+        inProgress = repository.save(inProgress);
+        String body = "{\"id\": %d, \"checkInDate\": \"%s\", \"checkOutDate\": \"%s\"}";
+
+        assertThat(update(body.formatted(future.getId(), yesterday, future.getCheckOutDate()))).isEqualTo(400);
+        assertThat(update(body.formatted(inProgress.getId(), yesterday, inProgress.getCheckOutDate().plusDays(1)))).isEqualTo(200);
+    }
+
+    @Test
     @DisplayName("me returns only the reservations of the authenticated user")
     void findMyReservations_ReturnsOwnReservations_WhenUserIsAuthenticated() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);

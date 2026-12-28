@@ -136,8 +136,13 @@ public class ReservationService {
         if (reservation.getStatus() == Status.CANCELLED){
             throw new BusinessException(String.format("Reservation with id %d is cancelled and can't be changed", reservation.getId()));
         }
+        LocalDate currentCheckInDate = reservation.getCheckInDate();
         if (changeStay(reservation, reservationPutRequestDTO)){
             validatePeriod(reservation.getCheckInDate(), reservation.getCheckOutDate());
+            // A stay that has already started can still have the date of check out changed
+            if (!reservation.getCheckInDate().equals(currentCheckInDate) && reservation.getCheckInDate().isBefore(LocalDate.now())){
+                throw new BusinessException("Date of check in can't be in the past");
+            }
             RoomResponseDTO roomResponseDTO = validateRoomOfHotel(validateHotel(reservation.getHotelId()), reservation.getRoomId());
             // After the payment, the total is the amount that was paid
             if (reservation.getStatus() == Status.PENDING){
