@@ -1,8 +1,9 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.internal.messaging;
 
 import com.omar.hotel_reservation.persistence.entity.Notification;
 import com.omar.hotel_reservation.persistence.repository.NotificationRepository;
 import com.omar.hotel_reservation.shared.enums.NotificationType;
+import com.omar.hotel_reservation.testcontainer.AbstractIntegrationTest;
 import jakarta.mail.SendFailedException;
 import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;

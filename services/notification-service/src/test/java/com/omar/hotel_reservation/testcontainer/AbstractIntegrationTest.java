@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.testcontainer;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -14,7 +14,7 @@ public abstract class AbstractIntegrationTest {
     static final MongoDBContainer mongodb = new MongoDBContainer("mongo:8.3.18");
 
     @ServiceConnection
-    static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.4.0");
+    public static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.4.0");
 
     static {
         mongodb.start();
