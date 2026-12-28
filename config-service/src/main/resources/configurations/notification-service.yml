@@ -1,6 +1,9 @@
 server:
   port: 8050
 spring:
+  data:
+    mongodb:
+      auto-index-creation: true
   mongodb:
     username: ${MONGO_USERNAME}
     password: ${MONGO_PASSWORD}

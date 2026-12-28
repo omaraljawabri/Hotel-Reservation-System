@@ -1,5 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
+import com.omar.hotel_reservation.entities.Notification;
 import com.omar.hotel_reservation.entities.NotificationType;
 import com.omar.hotel_reservation.repositories.NotificationRepository;
 import jakarta.mail.SendFailedException;
@@ -20,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -44,6 +46,9 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
                     {"firstName": "Ana", "lastName": "Silva", "email": "ana@example.com", "method": "CREDIT_CARD", "amount": 350.00,
                      "currency": "BRL", "paymentDate": "2027-01-01T10:00:00", "hotelName": "Hotel", "roomNumber": 101}
                     """);
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
 
     @Autowired
     private NotificationRepository repository;
@@ -128,6 +133,7 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
         await().atMost(Duration.ofSeconds(20)).until(() -> repository.count() == 2);
         verify(mailSender, times(2)).send(any(MimeMessage.class));
         assertThat(repository.existsByEventId(eventId)).isTrue();
+        assertThat(mongoTemplate.indexOps(Notification.class).getIndexInfo()).anyMatch(index -> index.isIndexForFields(List.of("eventId")));
     }
 
     @Test
