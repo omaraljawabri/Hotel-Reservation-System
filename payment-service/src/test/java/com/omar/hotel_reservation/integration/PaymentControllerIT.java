@@ -97,7 +97,9 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         ConsumerRecord<String, String> message = consume("payment-confirmation-topic");
         assertThat(message.value()).contains("ana@example.com", "CREDIT_CARD");
-        assertThat(new String(message.headers().lastHeader("__TypeId__").value())).isEqualTo("paymentKafka");
+        assertThat(message.value()).contains("\"reservationId\":" + RESERVATION_ID, "\"paymentId\":");
+        assertThat(message.key()).isEqualTo(RESERVATION_ID.toString());
+        assertThat(UUID.fromString(new String(message.headers().lastHeader("eventId").value()))).isNotNull();
     }
 
     @ParameterizedTest(name = "{0} -> {1}")

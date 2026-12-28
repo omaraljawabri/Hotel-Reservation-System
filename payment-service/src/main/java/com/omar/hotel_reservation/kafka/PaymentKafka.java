@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record PaymentKafka(
+        Long paymentId,
+        Long reservationId,
         String firstName,
         String lastName,
         String email,

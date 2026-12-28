@@ -58,6 +58,8 @@ public class PaymentService {
         Payment paymentSaved = savePayment(payment);
         updateReservation(reservationResponseDTO, ReservationStatus.CONFIRMED);
         paymentConfirmationProducer.sendPaymentConfirmation(new PaymentKafka(
+                payment.getId(),
+                payment.getReservationId(),
                 reservationResponseDTO.guest().firstName(),
                 reservationResponseDTO.guest().lastName(),
                 reservationResponseDTO.guest().email(),
@@ -93,6 +95,8 @@ public class PaymentService {
             updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
         }
         paymentRefundProducer.sendPaymentRefund(new PaymentKafka(
+                payment.getId(),
+                payment.getReservationId(),
                 reservationResponseDTO.guest().firstName(),
                 reservationResponseDTO.guest().lastName(),
                 reservationResponseDTO.guest().email(),
