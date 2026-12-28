@@ -2,9 +2,9 @@ package com.omar.hotel_reservation.integration;
 
 import com.jayway.jsonpath.JsonPath;
 import com.omar.hotel_reservation.application.dto.response.*;
-import com.omar.hotel_reservation.clients.HotelClient;
-import com.omar.hotel_reservation.clients.ReservationClient;
-import com.omar.hotel_reservation.clients.RoomClient;
+import com.omar.hotel_reservation.client.hotel.HotelClient;
+import com.omar.hotel_reservation.client.reservation.ReservationClient;
+import com.omar.hotel_reservation.client.room.RoomClient;
 import com.omar.hotel_reservation.entities.PaymentMethod;
 import com.omar.hotel_reservation.entities.PaymentStatus;
 import com.omar.hotel_reservation.persistence.entity.Payment;
