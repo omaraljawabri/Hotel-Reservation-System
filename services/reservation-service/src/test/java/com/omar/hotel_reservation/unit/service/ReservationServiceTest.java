@@ -116,11 +116,12 @@ class ReservationServiceTest {
     @Test
     @DisplayName("findByUserId throws EntityNotFoundException when the room of a reservation doesn't exist")
     void findByUserId_ThrowsEntityNotFoundException_WhenRoomDoesntExist() {
+        UUID userId = USER.id();
         when(repository.findAllByUserId(USER.id())).thenReturn(List.of(Reservation.builder().id(1L).hotelId(1L).roomId(9L).status(Status.PENDING).build()));
         when(hotelClient.findHotelsByIds(List.of(1L))).thenReturn(List.of(createHotel()));
         when(roomClient.findRoomsByIds(List.of(9L))).thenReturn(List.of());
 
-        assertThatExceptionOfType(EntityNotFoundException.class).isThrownBy(() -> reservationService.findByUserId(USER.id()));
+        assertThatExceptionOfType(EntityNotFoundException.class).isThrownBy(() -> reservationService.findByUserId(userId));
     }
 
     @Test
@@ -139,9 +140,10 @@ class ReservationServiceTest {
     @DisplayName("createReservation throws BusinessException when room is under maintenance")
     void createReservation_ThrowsBusinessException_WhenRoomIsUnderMaintenance() {
         mockRoom(1L, RoomStatus.MAINTENANCE);
+        ReservationRequestDTO request = createRequest();
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
+                .isThrownBy(() -> reservationService.createReservation(request, USER));
         verify(repository, never()).saveAndFlush(any());
     }
 
@@ -150,9 +152,10 @@ class ReservationServiceTest {
     void createReservation_ThrowsBusinessException_WhenRoomIsReservedInThePeriod() {
         mockRoom(1L, RoomStatus.AVAILABLE);
         when(repository.existsInPeriod(null, 1L, CHECK_IN, CHECK_IN.plusDays(2))).thenReturn(true);
+        ReservationRequestDTO request = createRequest();
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
+                .isThrownBy(() -> reservationService.createReservation(request, USER));
 
         verify(repository, never()).saveAndFlush(any());
         verifyNoInteractions(confirmReservationProducer);
@@ -162,9 +165,10 @@ class ReservationServiceTest {
     @DisplayName("createReservation throws EntityDoesntBelongException when room belongs to another hotel")
     void createReservation_ThrowsEntityDoesntBelongException_WhenRoomBelongsToAnotherHotel() {
         mockRoom(2L, RoomStatus.AVAILABLE);
+        ReservationRequestDTO request = createRequest();
 
         assertThatExceptionOfType(EntityDoesntBelongException.class)
-                .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
+                .isThrownBy(() -> reservationService.createReservation(request, USER));
     }
 
     @Test
