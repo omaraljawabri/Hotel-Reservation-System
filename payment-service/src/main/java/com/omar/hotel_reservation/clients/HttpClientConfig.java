@@ -4,8 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
-import org.springframework.security.oauth2.client.web.client.support.OAuth2RestClientHttpServiceGroupConfigurer;
+import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.web.client.support.NotFoundRestClientAdapterDecorator;
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
 import org.springframework.web.service.registry.ImportHttpServices;
@@ -18,11 +17,11 @@ import org.springframework.web.service.registry.ImportHttpServices;
 public class HttpClientConfig {
 
     @Bean
-    public RestClientHttpServiceGroupConfigurer tokenConfigurer(OAuth2AuthorizedClientManager authorizedClientManager) {
-        return OAuth2RestClientHttpServiceGroupConfigurer.from(authorizedClientManager);
+    public RestClientHttpServiceGroupConfigurer tokenConfigurer(OAuth2ClientHttpRequestInterceptor serviceTokenInterceptor) {
+        return groups -> groups.forEachClient((group, client) -> client.requestInterceptor(serviceTokenInterceptor));
     }
 
-    // Applied before the circuit breaker, so that 404 becomes an empty response and isn't handled as a failure
+    // Applied before the circuit breaker, so that 404 becomes an empty response in the searches and isn't handled as a failure
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public RestClientHttpServiceGroupConfigurer notFoundConfigurer() {
