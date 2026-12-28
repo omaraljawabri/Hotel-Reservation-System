@@ -44,8 +44,6 @@ services:
       context: .
       args:
         SERVICE: config-service
-    ports:
-      - "127.0.0.1:9999:9999"
     environment:
       <<: *java-environment
     healthcheck:
@@ -94,8 +92,6 @@ services:
       context: .
       args:
         SERVICE: hotel-service
-    ports:
-      - "127.0.0.1:8010:8010"
     environment:
       <<: [*client-environment, *database-environment, *keycloak-environment]
       DB_HOST: postgres-hotel
@@ -116,8 +112,6 @@ services:
       context: .
       args:
         SERVICE: room-service
-    ports:
-      - "127.0.0.1:8020:8020"
     environment:
       <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-room
@@ -139,8 +133,6 @@ services:
       context: .
       args:
         SERVICE: reservation-service
-    ports:
-      - "127.0.0.1:8030:8030"
     environment:
       <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-reservation
@@ -165,8 +157,6 @@ services:
       context: .
       args:
         SERVICE: payment-service
-    ports:
-      - "127.0.0.1:8040:8040"
     environment:
       <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-payment
@@ -191,8 +181,6 @@ services:
       context: .
       args:
         SERVICE: notification-service
-    ports:
-      - "127.0.0.1:8050:8050"
     environment:
       <<: [*client-environment]
       MONGO_HOST: mongodb
