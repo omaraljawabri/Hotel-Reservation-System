@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.endpoint;
 
 import com.omar.hotel_reservation.utils.TokenUtils;
 import org.junit.jupiter.api.DisplayName;
