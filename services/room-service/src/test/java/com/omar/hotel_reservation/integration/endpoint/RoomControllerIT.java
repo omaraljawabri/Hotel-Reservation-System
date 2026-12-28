@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.endpoint;
 
 import java.util.stream.LongStream;
 import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
@@ -6,6 +6,7 @@ import com.omar.hotel_reservation.client.hotel.HotelClient;
 import com.omar.hotel_reservation.persistence.repository.RoomRepository;
 import com.omar.hotel_reservation.shared.enums.Category;
 import com.omar.hotel_reservation.shared.enums.Status;
+import com.omar.hotel_reservation.testcontainer.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
