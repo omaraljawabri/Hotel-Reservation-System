@@ -31,7 +31,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             "AND r.checkInDate < :checkOutDate AND r.checkOutDate > :checkInDate")
     Set<Long> findReservedRoomIds(@Param("roomIds") List<Long> roomIds, @Param("checkInDate") LocalDate checkInDate, @Param("checkOutDate") LocalDate checkOutDate);
 
-    // The condition is checked by the database, so only one of the simultaneous requests cancels the reservation
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Reservation r SET r.status = Status.CANCELLED, r.cancellationDate = :cancellationDate " +
             "WHERE r.id = :id AND r.status <> Status.CANCELLED")
@@ -40,7 +39,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("SELECT r.id FROM Reservation r WHERE r.status = Status.PENDING AND r.expiresAt < :dateTime ORDER BY r.expiresAt")
     List<Long> findExpiredIds(@Param("dateTime") LocalDateTime dateTime, Limit limit);
 
-    // A reservation paid after the search is no longer pending
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Reservation r SET r.status = Status.CANCELLED, r.cancellationDate = :cancellationDate " +
             "WHERE r.id = :id AND r.status = Status.PENDING")

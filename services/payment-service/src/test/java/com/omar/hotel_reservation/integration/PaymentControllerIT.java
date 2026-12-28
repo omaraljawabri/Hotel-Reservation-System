@@ -228,7 +228,6 @@ class PaymentControllerIT extends AbstractIntegrationTest {
         });
     }
 
-    // The topics are shared by the tests, so each one looks for its own event
     private ConsumerRecord<String, String> consume(String topic, String content){
         Map<String, Object> properties = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),

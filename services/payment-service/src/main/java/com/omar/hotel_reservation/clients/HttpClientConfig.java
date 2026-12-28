@@ -9,7 +9,6 @@ import org.springframework.web.client.support.NotFoundRestClientAdapterDecorator
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
 import org.springframework.web.service.registry.ImportHttpServices;
 
-// Each group has the name of the service in Eureka, which is used to find its address
 @Configuration
 @ImportHttpServices(group = "hotel-service", types = HotelClient.class)
 @ImportHttpServices(group = "room-service", types = RoomClient.class)
@@ -21,7 +20,6 @@ public class HttpClientConfig {
         return groups -> groups.forEachClient((group, client) -> client.requestInterceptor(serviceTokenInterceptor));
     }
 
-    // Applied before the circuit breaker, so that 404 becomes an empty response in the searches and isn't handled as a failure
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public RestClientHttpServiceGroupConfigurer notFoundConfigurer() {

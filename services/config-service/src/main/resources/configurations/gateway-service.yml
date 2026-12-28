@@ -1,11 +1,9 @@
 server:
   port: 8080
-# A porta 8080 é publicada, então o Actuator fica em outra, acessível somente pela rede interna
 management:
   server:
     port: 8090
 spring:
-  # Leva o id do rastreamento para os logs, mesmo quando a requisição troca de thread
   reactor:
     context-propagation: auto
   cloud:

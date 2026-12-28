@@ -33,8 +33,6 @@ public class OAuth2ClientConfig {
         return manager;
     }
 
-    // The token belongs to the service, so it is cached once instead of once per user making the request.
-    // When it is refused as invalid, it is discarded and the next request gets a new one
     @Bean
     public OAuth2ClientHttpRequestInterceptor serviceTokenInterceptor(OAuth2AuthorizedClientManager authorizedClientManager,
                                                                       OAuth2AuthorizedClientService authorizedClientService,
@@ -48,7 +46,6 @@ public class OAuth2ClientConfig {
         return interceptor;
     }
 
-    // The default client has no timeout. The builder comes with the ones defined in spring.http.clients
     private RestClientClientCredentialsTokenResponseClient tokenResponseClient(RestClient.Builder restClientBuilder) {
         RestClientClientCredentialsTokenResponseClient tokenResponseClient = new RestClientClientCredentialsTokenResponseClient();
         tokenResponseClient.setRestClient(restClientBuilder

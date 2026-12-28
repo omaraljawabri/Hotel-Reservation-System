@@ -124,7 +124,6 @@ public class ReservationService {
         return mapper.toReservationGetResponse(findAccessibleReservation(id, user, "reservation:read-all"));
     }
 
-    // The reservation is locked, so a simultaneous cancellation isn't overwritten
     @Transactional
     public void updateReservation(ReservationPutRequestDTO reservationPutRequestDTO) {
         Reservation reservation = repository.findWithLockById(reservationPutRequestDTO.id())
@@ -142,12 +141,10 @@ public class ReservationService {
         LocalDate currentCheckInDate = reservation.getCheckInDate();
         if (changeStay(reservation, reservationPutRequestDTO)){
             validatePeriod(reservation.getCheckInDate(), reservation.getCheckOutDate());
-            // A stay that has already started can still have the date of check out changed
             if (!reservation.getCheckInDate().equals(currentCheckInDate) && reservation.getCheckInDate().isBefore(LocalDate.now())){
                 throw new BusinessException("Date of check in can't be in the past");
             }
             RoomResponseDTO roomResponseDTO = validateRoomOfHotel(validateHotel(reservation.getHotelId()), reservation.getRoomId());
-            // After the payment, the total is the amount that was paid
             if (reservation.getStatus() == Status.PENDING){
                 setTotal(reservation, roomResponseDTO);
             }
@@ -172,14 +169,12 @@ public class ReservationService {
         return isChanged;
     }
 
-    // Another user's reservation is answered as not found, so its existence isn't revealed
     private Reservation findAccessibleReservation(Long id, AuthenticatedUser user, String permissionForAll){
         return repository.findById(id)
                 .filter(reservation -> user.canAccess(reservation.getUserId(), permissionForAll))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
     }
 
-    // The query gives the answer in the usual case, and the exclusion constraint refuses a simultaneous reservation
     private Reservation saveReservation(Reservation reservation){
         BusinessException notAvailable = new BusinessException(String.format("Room with id: %d is not available from %s to %s",
                 reservation.getRoomId(), reservation.getCheckInDate(), reservation.getCheckOutDate()));
@@ -193,7 +188,6 @@ public class ReservationService {
         }
     }
 
-    // Kept in the reservation, so a new price for the room doesn't change what was agreed with the guest
     private void setTotal(Reservation reservation, RoomResponseDTO roomResponseDTO){
         reservation.setTotalAmount(calculateTotal(roomResponseDTO, reservation.getCheckInDate(), reservation.getCheckOutDate()));
         reservation.setCurrency(roomResponseDTO.currency());

@@ -85,7 +85,6 @@ public class EmailService {
         log.info(String.format("INFO - Email successfully sent to %s with template %s ", paymentKafka.email(), templateName));
     }
 
-    // Sending again doesn't help when the server refuses the email itself, unlike when the server is unavailable
     private void send(MimeMessage mimeMessage){
         try {
             mailSender.send(mimeMessage);

@@ -16,7 +16,6 @@ public class NotificationService {
 
     private final NotificationRepository repository;
 
-    // Events sent by the previous version have no id
     public boolean isAlreadySent(String eventId){
         return eventId != null && repository.existsByEventId(eventId);
     }

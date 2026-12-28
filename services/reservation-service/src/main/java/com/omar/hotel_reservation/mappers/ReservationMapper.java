@@ -113,7 +113,6 @@ public class ReservationMapper {
         );
     }
 
-    // The deadline only makes sense while the payment is expected
     private LocalDateTime getExpiresAt(Reservation reservation){
         return reservation.getStatus() == Status.PENDING ? reservation.getExpiresAt() : null;
     }

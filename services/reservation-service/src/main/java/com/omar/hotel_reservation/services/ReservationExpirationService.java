@@ -19,8 +19,6 @@ public class ReservationExpirationService {
     private final ReservationRepository repository;
     private final ReservationService reservationService;
 
-    // Each reservation has its own transaction, so a failure doesn't stop the others and is tried again next time
-    // Waits after the startup, so the payments made while the service was stopped are consumed first
     @Scheduled(initialDelayString = "${hotel-reservation.reservation.expiration-initial-delay}", fixedDelayString = "${hotel-reservation.reservation.expiration-interval}")
     public void expireReservations() {
         for (Long id : repository.findExpiredIds(LocalDateTime.now(), BATCH_SIZE)) {

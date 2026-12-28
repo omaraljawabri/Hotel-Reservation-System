@@ -36,7 +36,6 @@ public class OutboxService {
     private final Propagator propagator;
     private final OutboxMetrics metrics;
 
-    // Saved with the change that caused the event: either both exist or neither does
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueue(String topic, Long reservationId, Object payload) {
         repository.save(OutboxEvent.builder()
@@ -49,7 +48,6 @@ public class OutboxService {
                 .build());
     }
 
-    // Stops at the first failure to keep the order. An event can be sent twice, so the consumers must accept repetition
     @Scheduled(initialDelayString = "${hotel-reservation.outbox.interval}", fixedDelayString = "${hotel-reservation.outbox.interval}")
     @Transactional
     public void dispatch() {
@@ -65,7 +63,6 @@ public class OutboxService {
         }
     }
 
-    // Continues the trace of the request that caused the event, which has already ended
     private void send(OutboxEvent event){
         Map<String, String> carrier = event.getTraceParent() == null ? Map.of() : Map.of(TRACE_PARENT, event.getTraceParent());
         Span span = propagator.extract(carrier, Map::get).name("outbox send").start();
@@ -89,7 +86,6 @@ public class OutboxService {
         return carrier.get(TRACE_PARENT);
     }
 
-    // The key keeps the events of a reservation in order
     private ProducerRecord<String, String> toRecord(OutboxEvent event){
         ProducerRecord<String, String> producerRecord = new ProducerRecord<>(event.getTopic(), event.getEventKey(), event.getPayload());
         producerRecord.headers().add("eventId", event.getEventId().toString().getBytes(StandardCharsets.UTF_8));

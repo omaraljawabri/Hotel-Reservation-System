@@ -39,7 +39,6 @@ spring:
       group-id: reservation-service
       auto-offset-reset: earliest
     producer:
-      # Com o Kafka fora do ar, desiste logo e tenta de novo na próxima leitura da outbox
       properties:
         max.block.ms: 5000
         request.timeout.ms: 5000
@@ -51,7 +50,6 @@ springdoc:
     enabled: true
 hotel-reservation:
   reservation:
-    # Prazo para pagar antes de o quarto voltar a ficar disponível
     expiration: ${RESERVATION_EXPIRATION:30m}
     expiration-interval: 30s
     expiration-initial-delay: 1m

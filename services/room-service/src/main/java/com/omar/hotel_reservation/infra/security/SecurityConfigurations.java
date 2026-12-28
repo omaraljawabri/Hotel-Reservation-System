@@ -34,7 +34,6 @@ public class SecurityConfigurations {
             "/actuator/prometheus"
     };
 
-    // The rules without a method also cover HEAD, which is answered by the GET endpoints
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http

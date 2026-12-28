@@ -169,7 +169,6 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
         Map<String, Object> properties = Map.of(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
         try (KafkaProducer<String, String> producer = new KafkaProducer<>(properties, new StringSerializer(), new StringSerializer())) {
             ProducerRecord<String, String> message = new ProducerRecord<>(topic, payload);
-            // The previous version sent this header, and its messages may still be in the topics
             if (headerValue != null) {
                 message.headers().add(header, headerValue.getBytes());
             }

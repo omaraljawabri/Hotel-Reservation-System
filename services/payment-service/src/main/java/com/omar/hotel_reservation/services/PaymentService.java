@@ -80,7 +80,6 @@ public class PaymentService {
         paymentRefundProducer.sendPaymentRefund(mapper.toPaymentKafka(payment, reservationResponseDTO, hotelResponseDTO, roomResponseDTO));
     }
 
-    // The reservation was cancelled or changed before the payment arrived there. If the event is repeated, there is nothing left to refund
     @Transactional
     public void refundRefusedPayment(PaymentKafka paymentKafka) {
         if (paymentRepository.refund(paymentKafka.paymentId(), LocalDateTime.now()) == 1){
@@ -88,7 +87,6 @@ public class PaymentService {
         }
     }
 
-    // Written right away, so the unique index refuses a simultaneous payment
     private Payment savePayment(Payment payment){
         try {
             return paymentRepository.saveAndFlush(payment);

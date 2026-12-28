@@ -171,7 +171,6 @@ class PaymentConsumerIT extends AbstractIntegrationTest {
         assertThat(received).noneMatch(message -> message.value().contains("\"amount\": 10}"));
     }
 
-    // The messages have one partition, so when this one is consumed the previous ones already were
     private void waitForNextMessages(){
         for (String topic : List.of(CONFIRMATION, REFUND)) {
             Reservation last = save(topic.equals(REFUND) ? Status.CONFIRMED : Status.PENDING, null);

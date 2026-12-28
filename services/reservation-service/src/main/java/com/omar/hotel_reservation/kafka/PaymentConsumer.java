@@ -29,7 +29,6 @@ public class PaymentConsumer {
         }
     }
 
-    // The messages sent by the previous version were only for the emails and don't have the reservation
     private boolean hasReservation(PaymentKafka paymentKafka){
         return paymentKafka.reservationId() != null && paymentKafka.paymentId() != null;
     }

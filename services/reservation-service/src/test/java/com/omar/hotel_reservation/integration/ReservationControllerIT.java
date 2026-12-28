@@ -61,7 +61,6 @@ class ReservationControllerIT extends AbstractIntegrationTest {
 
     private static final BigDecimal PRICE = new BigDecimal("175.50");
 
-    // Each test uses its own room, so the reservations of one don't get in the way of the others
     private static final AtomicLong ROOM_IDS = new AtomicLong(1000);
 
     @Autowired
@@ -461,7 +460,6 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .bookingDate(LocalDateTime.now()).status(status).totalAmount(PRICE.multiply(BigDecimal.TWO)).currency("BRL").build();
     }
 
-    // The topics are shared by the tests, so each one looks for its own event
     private ConsumerRecord<String, String> consume(String topic, String content){
         Map<String, Object> properties = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
