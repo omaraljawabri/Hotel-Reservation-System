@@ -46,34 +46,9 @@ public class RoomService {
         Room room = findById(roomPutRequestDTO.id());
         Long hotelId = roomPutRequestDTO.hotelId() != null ? roomPutRequestDTO.hotelId() : room.getHotelId();
         HotelResponseDTO hotel = findHotel(hotelId);
-        Room roomValidated = validateFields(roomPutRequestDTO, room);
-        roomRepository.save(roomValidated);
-        return mapper.toRoomResponse(roomValidated, hotel);
-    }
-
-    private Room validateFields(RoomPutRequestDTO roomPutRequestDTO, Room room){
-        if (roomPutRequestDTO.hotelId() != null){
-            room.setHotelId(roomPutRequestDTO.hotelId());
-        }
-        if (roomPutRequestDTO.roomNumber() != null){
-            room.setRoomNumber(roomPutRequestDTO.roomNumber());
-        }
-        if(roomPutRequestDTO.capacity() != null){
-            room.setCapacity(roomPutRequestDTO.capacity());
-        }
-        if (roomPutRequestDTO.type() != null){
-            room.setType(roomPutRequestDTO.type());
-        }
-        if (roomPutRequestDTO.status() != null){
-            room.setStatus(roomPutRequestDTO.status());
-        }
-        if (roomPutRequestDTO.pricePerNight() != null){
-            room.setPricePerNight(roomPutRequestDTO.pricePerNight());
-        }
-        if (roomPutRequestDTO.currency() != null){
-            room.setCurrency(roomPutRequestDTO.currency());
-        }
-        return room;
+        mapper.updateRoom(roomPutRequestDTO, room);
+        roomRepository.save(room);
+        return mapper.toRoomResponse(room, hotel);
     }
 
     public Room findById(Long id) {
