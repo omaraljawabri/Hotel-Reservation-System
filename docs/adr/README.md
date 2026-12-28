@@ -15,5 +15,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0009](0009-observabilidade-opcional.md) | Observabilidade opcional com OpenTelemetry |
 | [0010](0010-cors-somente-no-gateway.md) | CORS somente no gateway |
 | [0011](0011-devolucao-das-mensagens-com-erro.md) | Devolução das mensagens com erro por script |
+| [0012](0012-pacotes-organizados-por-camada.md) | Pacotes organizados por camada |
 
 Uma decisão aceita não é reescrita. Se ela mudar, crie uma ADR nova e altere o status da antiga para "substituída pela ADR NNNN".
