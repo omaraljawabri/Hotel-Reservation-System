@@ -3,6 +3,8 @@ package com.omar.hotel_reservation.integration;
 import com.omar.hotel_reservation.utils.TokenUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
@@ -53,6 +55,16 @@ class GatewayServiceApplicationIT {
     void swaggerConfig_ListsServices_WhenRequested() {
         webTestClient.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.urls.length()").isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hotel-service", "payment-service", "reservation-service", "room-service"})
+    @DisplayName("documentation of each service is public and goes through the gateway")
+    void apiDocs_ReachesService_WhenThereIsNoToken(String service) {
+        webTestClient.get().uri("/v3/api-docs/" + service)
+                .exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        webTestClient.get().uri("/v3/api-docs/swagger-config").exchange()
+                .expectBody().jsonPath("$.urls[?(@.name == '" + service + "')].url").isEqualTo("/v3/api-docs/" + service);
     }
 
     @DynamicPropertySource
