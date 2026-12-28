@@ -39,6 +39,8 @@ class HotelClientIT extends AbstractIntegrationTest {
 
     private static final HttpServer SERVER = startServer();
 
+    private static volatile boolean slowToken;
+
     @Autowired
     private HotelClient hotelClient;
 
@@ -61,6 +63,7 @@ class HotelClientIT extends AbstractIntegrationTest {
         SecurityContextHolder.clearContext();
         TOKEN_REQUESTS.clear();
         AUTHORIZATIONS.clear();
+        slowToken = false;
         authorizedClientService.removeAuthorizedClient("keycloak", "room-service");
         circuitBreakerRegistry.getAllCircuitBreakers().forEach(CircuitBreaker::reset);
     }
@@ -95,11 +98,24 @@ class HotelClientIT extends AbstractIntegrationTest {
                 .withCauseInstanceOf(ResourceAccessException.class);
     }
 
+    @Test
+    @DisplayName("request is interrupted when keycloak takes too long to issue the token")
+    void findHotelById_IsInterrupted_WhenKeycloakIsSlow() {
+        slowToken = true;
+
+        assertThatExceptionOfType(NoFallbackAvailableException.class).isThrownBy(() -> hotelClient.findHotelById(1L));
+
+        assertThat(AUTHORIZATIONS).isEmpty();
+    }
+
     private static HttpServer startServer(){
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
             server.createContext("/token", exchange -> {
                 TOKEN_REQUESTS.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                if (slowToken) {
+                    sleep();
+                }
                 respond(exchange, 200, """
                         {"access_token": "service-token", "token_type": "Bearer", "expires_in": 300}
                         """);
