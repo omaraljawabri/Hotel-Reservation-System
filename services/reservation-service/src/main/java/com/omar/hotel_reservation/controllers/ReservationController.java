@@ -41,8 +41,7 @@ public class ReservationController {
     private final ReservationService reservationService;
 
     @Operation(summary = "This endpoint is responsible for create a reservation",
-            method = "POST",
-            description = "Needs the permission reservation:create")
+            method = "POST")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -60,8 +59,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for cancel a reservation of the authenticated user",
-            method = "POST",
-            description = "Needs the permission reservation:cancel, and reservation:cancel-all when it belongs to another user")
+            method = "POST")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -79,8 +77,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for update a reservation",
-            method = "PUT",
-            description = "Needs the permission reservation:update")
+            method = "PUT")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -98,8 +95,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all reservations by user id",
-            method = "GET",
-            description = "Needs the permissions reservation:read and reservation:read-all")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -114,8 +110,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all reservations of the authenticated user",
-            method = "GET",
-            description = "Needs the permission reservation:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -130,8 +125,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all confirmed reservations of the authenticated user",
-            method = "GET",
-            description = "Needs the permission reservation:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -146,8 +140,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for get the rooms of a hotel available in a period, with the total of the stay",
-            method = "GET",
-            description = "Needs the permission room:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -168,8 +161,7 @@ public class ReservationController {
     }
 
     @Operation(summary = "This endpoint is responsible for get a reservation by their id",
-            method = "GET",
-            description = "Needs the permission reservation:read, or reservation:read-all when it belongs to another user")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
