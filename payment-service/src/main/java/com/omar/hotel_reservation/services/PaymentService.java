@@ -19,9 +19,11 @@ import com.omar.hotel_reservation.repositories.PaymentRepository;
 import com.omar.hotel_reservation.utils.ReservationStatus;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -129,13 +131,14 @@ public class PaymentService {
     }
 
     private void updateReservation(ReservationResponseDTO reservationResponseDTO, ReservationStatus status){
-        reservationClient.updateReservation(new ReservationRequestDTO(
-                reservationResponseDTO.id(),
-                reservationResponseDTO.hotelId(),
-                reservationResponseDTO.roomId(),
-                reservationResponseDTO.checkInDate(),
-                reservationResponseDTO.checkOutDate(),
-                status
-        ));
+        try {
+            reservationClient.updateReservation(new ReservationRequestDTO(reservationResponseDTO.id(), status));
+        } catch (NoFallbackAvailableException exception) {
+            // Refused by reservation-service, for example because it was cancelled at the same time
+            if (exception.getCause() instanceof HttpClientErrorException.BadRequest) {
+                throw new BusinessException(String.format("Reservation with id %d can no longer be changed", reservationResponseDTO.id()));
+            }
+            throw exception;
+        }
     }
 }

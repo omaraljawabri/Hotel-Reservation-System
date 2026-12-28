@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class ReservationClientIT extends AbstractIntegrationTest {
 
-    private static final ReservationRequestDTO RESERVATION = new ReservationRequestDTO(1L, 1L, 1L, null, null, ReservationStatus.CONFIRMED);
+    private static final ReservationRequestDTO RESERVATION = new ReservationRequestDTO(1L, ReservationStatus.CONFIRMED);
 
     private static final List<String> UPDATES = new CopyOnWriteArrayList<>();
 

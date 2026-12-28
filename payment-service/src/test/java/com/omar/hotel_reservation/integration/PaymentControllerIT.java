@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.http.HttpHeaders;
@@ -171,19 +172,20 @@ class PaymentControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.statusCode").value(503));
     }
 
-    @Test
-    @DisplayName("reservationPayment returns 404 when the reservation no longer exists")
-    void reservationPayment_Returns404_WhenReservationNoLongerExists() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {400, 404})
+    @DisplayName("reservationPayment returns the same status and saves nothing when reservation-service refuses the change")
+    void reservationPayment_ReturnsSameStatus_WhenReservationIsRefused(int status) throws Exception {
         mockClients(ReservationStatus.PENDING);
-        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.NOT_FOUND,
-                "Not Found", HttpHeaders.EMPTY, new byte[0], null))).when(reservationClient).updateReservation(any());
+        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.valueOf(status),
+                "Refused", HttpHeaders.EMPTY, new byte[0], null))).when(reservationClient).updateReservation(any());
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.statusCode").value(404));
+                .andExpect(status().is(status))
+                .andExpect(jsonPath("$.statusCode").value(status));
         assertThat(repository.count()).isZero();
     }
 
