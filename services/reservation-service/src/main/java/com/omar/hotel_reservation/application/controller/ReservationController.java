@@ -7,7 +7,7 @@ import com.omar.hotel_reservation.application.dto.response.ReservationGetRespons
 import com.omar.hotel_reservation.application.dto.response.ReservationResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.UserReservationResponseDTO;
 import com.omar.hotel_reservation.configuration.security.AuthenticatedUser;
-import com.omar.hotel_reservation.services.ReservationService;
+import com.omar.hotel_reservation.domain.service.ReservationService;
 import com.omar.hotel_reservation.shared.exception.ErrorMessage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

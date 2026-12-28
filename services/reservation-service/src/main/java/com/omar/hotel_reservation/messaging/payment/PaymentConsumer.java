@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.messaging.payment;
 
-import com.omar.hotel_reservation.services.ReservationPaymentService;
+import com.omar.hotel_reservation.domain.service.ReservationPaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.kafka.annotation.KafkaListener;

@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.services;
+package com.omar.hotel_reservation.domain.service;
 
 import com.omar.hotel_reservation.persistence.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
