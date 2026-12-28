@@ -27,9 +27,6 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
-// Signs tokens with the same claims as Keycloak and publishes the key, so the real security configuration is tested.
-// The account is USER, ADMIN or the name of a service, and its permissions come from the realm that Keycloak imports.
-// Like there, a permission that is not in the scope of the client is left out of the token
 public class TokenUtils {
 
     public static final UUID USER_ID = UUID.fromString("7c1a5b0e-6a3f-4d52-9f0b-2f8f0c6b1a11");
