@@ -15,6 +15,9 @@ spring:
     clients:
       connect-timeout: 2s
       read-timeout: 5s
+      # O cliente Apache, que vem com o Eureka, repete PUT e limita as conexões por serviço
+      imperative:
+        factory: jdk
   jackson:
     datatype:
       enum:

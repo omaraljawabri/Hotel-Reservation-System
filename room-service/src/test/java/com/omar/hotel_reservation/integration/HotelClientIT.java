@@ -23,9 +23,12 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
@@ -96,7 +99,7 @@ class HotelClientIT extends AbstractIntegrationTest {
         for (int i = 0; i < 10; i++) {
             mockMvc.perform(post("/api/v1/room").header("Authorization", bearerToken("ADMIN"))
                             .contentType(MediaType.APPLICATION_JSON).content("""
-                                    {"roomNumber": 900, "hotelId": 500, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}
+                                    {"roomNumber": 900, "hotelId": 503, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}
                                     """))
                     .andExpect(status().isServiceUnavailable())
                     .andExpect(jsonPath("$.statusCode").value(503));
@@ -132,6 +135,17 @@ class HotelClientIT extends AbstractIntegrationTest {
         assertThat(AUTHORIZATIONS).isEmpty();
     }
 
+    @Test
+    @DisplayName("simultaneous requests don't wait for each other when hotel-service is slow")
+    void findHotelById_DoesNotQueue_WhenRequestsAreSimultaneous() throws Exception {
+        long start = System.nanoTime();
+        try (ExecutorService executor = Executors.newFixedThreadPool(30)) {
+            executor.invokeAll(Collections.nCopies(30, () -> hotelClient.findHotelById(SLOW_HOTEL)));
+        }
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(1500));
+    }
+
     private static HttpServer startServer(){
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -150,7 +164,7 @@ class HotelClientIT extends AbstractIntegrationTest {
                 if (id.equals(String.valueOf(SLOW_HOTEL))) {
                     sleep();
                 }
-                int status = Map.of("1", 200, "400", 400, "500", 500).getOrDefault(id, 404);
+                int status = Map.of("1", 200, "400", 400, "503", 503).getOrDefault(id, 404);
                 respond(exchange, status, status == 200 ? """
                         {"id": 1, "name": "Hotel", "status": "ACTIVE", "category": "FIVE_STAR"}
                         """ : "{}");
