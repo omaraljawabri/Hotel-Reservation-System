@@ -3,25 +3,35 @@ package com.omar.hotel_reservation.integration;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class HotelClientIT extends AbstractIntegrationTest {
+
+    private static final Long SLOW_HOTEL = 504L;
 
     private static final List<String> TOKEN_REQUESTS = new CopyOnWriteArrayList<>();
 
@@ -32,16 +42,27 @@ class HotelClientIT extends AbstractIntegrationTest {
     @Autowired
     private HotelClient hotelClient;
 
+    @Autowired
+    private CircuitBreakerRegistry circuitBreakerRegistry;
+
+    @Autowired
+    private OAuth2AuthorizedClientService authorizedClientService;
+
     @DynamicPropertySource
     static void server(DynamicPropertyRegistry registry){
         String url = "http://localhost:" + SERVER.getAddress().getPort();
-        registry.add("GATEWAY_URL", () -> url);
+        registry.add("spring.cloud.discovery.client.simple.instances.hotel-service[0].uri", () -> url);
+        registry.add("spring.http.clients.read-timeout", () -> "500ms");
         registry.add("KEYCLOAK_TOKEN_URI", () -> url + "/token");
     }
 
     @AfterEach
     void clearContext(){
         SecurityContextHolder.clearContext();
+        TOKEN_REQUESTS.clear();
+        AUTHORIZATIONS.clear();
+        authorizedClientService.removeAuthorizedClient("keycloak", "room-service");
+        circuitBreakerRegistry.getAllCircuitBreakers().forEach(CircuitBreaker::reset);
     }
 
     @Test
@@ -57,6 +78,23 @@ class HotelClientIT extends AbstractIntegrationTest {
         assertThat(AUTHORIZATIONS).containsExactly("Bearer service-token", "Bearer service-token");
     }
 
+    @Test
+    @DisplayName("requests keep being made when hotel-service refuses them")
+    void findHotelById_KeepsCircuitClosed_WhenRequestIsRefused() {
+        for (int i = 0; i < 10; i++) {
+            assertThatExceptionOfType(NoFallbackAvailableException.class).isThrownBy(() -> hotelClient.findHotelById(400L));
+        }
+
+        assertThat(AUTHORIZATIONS).hasSize(10);
+    }
+
+    @Test
+    @DisplayName("request is interrupted when hotel-service takes too long")
+    void findHotelById_IsInterrupted_WhenHotelServiceIsSlow() {
+        assertThatExceptionOfType(NoFallbackAvailableException.class).isThrownBy(() -> hotelClient.findHotelById(SLOW_HOTEL))
+                .withCauseInstanceOf(ResourceAccessException.class);
+    }
+
     private static HttpServer startServer(){
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -68,15 +106,28 @@ class HotelClientIT extends AbstractIntegrationTest {
             });
             server.createContext("/api/v1/hotel/", exchange -> {
                 AUTHORIZATIONS.add(exchange.getRequestHeaders().getFirst("Authorization"));
-                boolean exists = exchange.getRequestURI().getPath().endsWith("/1");
-                respond(exchange, exists ? 200 : 404, exists ? """
+                String id = exchange.getRequestURI().getPath().replaceAll(".*/", "");
+                if (id.equals(String.valueOf(SLOW_HOTEL))) {
+                    sleep();
+                }
+                int status = Map.of("1", 200, "400", 400, "500", 500).getOrDefault(id, 404);
+                respond(exchange, status, status == 200 ? """
                         {"id": 1, "name": "Hotel", "status": "ACTIVE", "category": "FIVE_STAR"}
                         """ : "{}");
             });
+            server.setExecutor(Executors.newCachedThreadPool());
             server.start();
             return server;
         } catch (IOException exception) {
             throw new IllegalStateException(exception);
+        }
+    }
+
+    private static void sleep(){
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
         }
     }
 
