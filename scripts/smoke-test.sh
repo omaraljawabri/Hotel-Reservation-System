@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Percorre o fluxo completo no ambiente do Docker Compose: cadastro, login, reserva, pagamento e cancelamento.
 set -Eeuo pipefail
 trap 'echo "FALHOU: o comando da linha $LINENO retornou erro ou passou do tempo" >&2' ERR
 
@@ -42,7 +41,6 @@ fail() {
     exit 1
 }
 
-# send MÉTODO CAMINHO [TOKEN] [JSON]: preenche STATUS e BODY
 send() {
     local args=(-s --max-time 30 -X "$1" -w $'\n%{http_code}') response
     [ -n "${3:-}" ] && args+=(-H "Authorization: Bearer $3")
@@ -52,7 +50,6 @@ send() {
     BODY="${response%$'\n'*}"
 }
 
-# request STATUS_ESPERADO MÉTODO CAMINHO [TOKEN] [JSON]
 request() {
     local expected="$1"
     shift
@@ -66,7 +63,6 @@ assert_field() {
     [ "$actual" = "$2" ] || fail "$3: esperado $2, obtido $actual"
 }
 
-# wait_for_route STATUS_ESPERADO MÉTODO CAMINHO [TOKEN] [JSON]
 wait_for_route() {
     local expected="$1" deadline=$((SECONDS + WAIT_SECONDS))
     shift
@@ -76,7 +72,6 @@ wait_for_route() {
     done
 }
 
-# find_email ASSUNTO: imprime o HTML do e-mail recebido pelo usuário do teste
 find_email() {
     local deadline=$((SECONDS + 30)) html
     while [ "$SECONDS" -lt "$deadline" ]; do
@@ -92,7 +87,6 @@ form_action() {
     grep -oE 'action="[^"]+"' | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g' || true
 }
 
-# open_form COOKIES [PARÂMETRO]: abre a página do Keycloak e imprime o endereço de envio do formulário
 open_form() {
     curl -sL --max-time 30 -b "$1" -c "$1" -G "$REALM_URL/protocol/openid-connect/auth" \
         -d client_id="$CLIENT_ID" -d response_type=code -d scope=openid ${2:+-d "$2"} \
@@ -100,7 +94,6 @@ open_form() {
         -d code_challenge="$CODE_CHALLENGE" -d code_challenge_method=S256 | form_action
 }
 
-# register E-MAIL SENHA: o Keycloak só pede a senha depois que o e-mail é confirmado
 register() {
     local cookies="$WORK_DIR/register" action link
     action="$(open_form "$cookies" prompt=create)"
@@ -115,7 +108,6 @@ register() {
         --data-urlencode password-new="$2" --data-urlencode password-confirm="$2"
 }
 
-# login E-MAIL SENHA: imprime o token de acesso
 login() {
     local cookies action location code
     cookies="$(mktemp -p "$WORK_DIR")"
@@ -152,7 +144,6 @@ assert_reservation() {
     assert_field .status "$2" "status da reserva $1"
 }
 
-# wait_for_reservation RESERVA STATUS: o pagamento e o reembolso chegam à reserva por eventos
 wait_for_reservation() {
     local deadline=$((SECONDS + 30))
     until request 200 GET "/reservation/$1" "$USER_TOKEN" && [ "$(jq -r .status <<< "$BODY")" = "$2" ]; do
@@ -161,7 +152,6 @@ wait_for_reservation() {
     done
 }
 
-# assert_available QUARTO true|false: o hotel pode ter outros quartos, vindos dos dados de exemplo
 assert_available() {
     request 200 GET "/reservation/available-rooms?hotelId=$HOTEL_ID&checkInDate=$CHECK_IN&checkOutDate=$CHECK_OUT" "$USER_TOKEN"
     assert_field "any(.[]; .id == $1)" "$2" "quarto $1 disponível"
@@ -175,7 +165,6 @@ until curl -fs --max-time 5 -o /dev/null "$REALM_URL"; do
     sleep 2
 done
 
-# O login usa o mesmo endereço de retorno do Swagger UI
 until REDIRECT_URI="$(curl -fs --max-time 5 http://localhost:8080/v3/api-docs/swagger-config | jq -er .oauth2RedirectUrl)"; do
     [ "$SECONDS" -lt "$WAIT_SECONDS" ] || fail "o gateway não respondeu em ${WAIT_SECONDS}s"
     sleep 2

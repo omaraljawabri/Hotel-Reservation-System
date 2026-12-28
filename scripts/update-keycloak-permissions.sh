@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Aplica as permissões do arquivo do realm em um Keycloak que já foi importado, sem apagar os usuários.
-# Pode ser executado mais de uma vez. Uso: ./scripts/update-keycloak-permissions.sh
 set -Eeuo pipefail
 trap 'echo "FALHOU: o comando da linha $LINENO retornou erro ou passou do tempo" >&2' ERR
 
@@ -20,17 +18,14 @@ KEYCLOAK_URL="http://localhost:8081"
 REALM_FILE="infra/keycloak/hotel-reservation-realm.json"
 ADMIN_API="$KEYCLOAK_URL/admin/realms/$(jq -r .realm "$REALM_FILE")"
 
-# A senha e o token não vão nos argumentos, para não aparecerem na lista de processos
 TOKEN="$(env_value KEYCLOAK_ADMIN_PASSWORD | tr -d '\n' | curl -fsS --max-time 30 "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
     -d grant_type=password -d client_id=admin-cli --data-urlencode "username=$(env_value KEYCLOAK_ADMIN)" \
     --data-urlencode password@- | jq -er .access_token)" || { echo "Não foi possível entrar no Keycloak com KEYCLOAK_ADMIN" >&2; exit 1; }
 
-# api MÉTODO CAMINHO [JSON]
 api() {
     curl -fsS --max-time 30 -X "$1" -H @<(printf 'Authorization: Bearer %s' "$TOKEN") ${3:+-H "Content-Type: application/json" -d "$3"} "$ADMIN_API$2"
 }
 
-# roles_named JSON_COM_NOMES: imprime os papéis do realm com esses nomes, como a API os recebe
 roles_named() {
     jq -c --argjson names "$1" '[.[] | select(.name as $name | $names | index($name)) | {id, name}]' <<< "$ROLES"
 }
