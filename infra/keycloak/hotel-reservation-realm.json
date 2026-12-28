@@ -24,23 +24,146 @@
   },
   "roles": {
     "realm": [
-      { "name": "USER", "description": "Guest that makes reservations" },
-      { "name": "ADMIN", "description": "Manages hotels, rooms and reservations" },
-      { "name": "SERVICE", "description": "Calls between services" },
-      { "name": "offline_access", "description": "${role_offline-access}" },
-      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
+      {
+        "name": "hotel:read",
+        "description": "See the hotels"
+      },
+      {
+        "name": "hotel:create",
+        "description": "Create hotels"
+      },
+      {
+        "name": "hotel:update",
+        "description": "Change hotels"
+      },
+      {
+        "name": "room:read",
+        "description": "See the rooms and which ones are available"
+      },
+      {
+        "name": "room:create",
+        "description": "Create rooms"
+      },
+      {
+        "name": "room:update",
+        "description": "Change rooms"
+      },
+      {
+        "name": "reservation:read",
+        "description": "See the own reservations"
+      },
+      {
+        "name": "reservation:read-all",
+        "description": "See the reservations of everyone"
+      },
+      {
+        "name": "reservation:create",
+        "description": "Make reservations"
+      },
+      {
+        "name": "reservation:cancel",
+        "description": "Cancel the own reservations"
+      },
+      {
+        "name": "reservation:cancel-all",
+        "description": "Cancel the reservations of everyone"
+      },
+      {
+        "name": "reservation:update",
+        "description": "Change any reservation"
+      },
+      {
+        "name": "payment:create",
+        "description": "Pay the own reservations"
+      },
+      {
+        "name": "payment:create-all",
+        "description": "Pay the reservations of everyone"
+      },
+      {
+        "name": "payment:refund",
+        "description": "Refund the own payments"
+      },
+      {
+        "name": "payment:refund-all",
+        "description": "Refund the payments of everyone"
+      },
+      {
+        "name": "USER",
+        "description": "Guest that makes reservations",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "hotel:read",
+            "room:read",
+            "reservation:read",
+            "reservation:create",
+            "reservation:cancel",
+            "payment:create",
+            "payment:refund"
+          ]
+        }
+      },
+      {
+        "name": "ADMIN",
+        "description": "Manages hotels, rooms and reservations",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "hotel:read",
+            "hotel:create",
+            "hotel:update",
+            "room:read",
+            "room:create",
+            "room:update",
+            "reservation:read",
+            "reservation:read-all",
+            "reservation:create",
+            "reservation:cancel",
+            "reservation:cancel-all",
+            "reservation:update",
+            "payment:create",
+            "payment:create-all",
+            "payment:refund",
+            "payment:refund-all"
+          ]
+        }
+      },
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}"
+      },
       {
         "name": "default-roles-hotel-reservation",
         "description": "${role_default-roles}",
         "composite": true,
         "composites": {
-          "realm": ["USER", "offline_access", "uma_authorization"],
-          "client": { "account": ["view-profile", "manage-account"] }
+          "realm": [
+            "USER",
+            "offline_access",
+            "uma_authorization"
+          ],
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
         }
+      },
+      {
+        "name": "SERVICE",
+        "description": "Calls between services"
       }
     ]
   },
-  "defaultRole": { "name": "default-roles-hotel-reservation" },
+  "defaultRole": {
+    "name": "default-roles-hotel-reservation"
+  },
   "clients": [
     {
       "clientId": "hotel-reservation-swagger",
@@ -53,9 +176,15 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["${APP_BASE_URL:http://localhost:8080}/swagger-ui/oauth2-redirect.html"],
-      "webOrigins": ["${APP_BASE_URL:http://localhost:8080}"],
-      "attributes": { "pkce.code.challenge.method": "S256" },
+      "redirectUris": [
+        "${APP_BASE_URL:http://localhost:8080}/swagger-ui/oauth2-redirect.html"
+      ],
+      "webOrigins": [
+        "${APP_BASE_URL:http://localhost:8080}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
       "protocolMappers": [
         {
           "name": "api-audience",
@@ -140,10 +269,53 @@
     }
   ],
   "scopeMappings": [
-    { "client": "hotel-reservation-swagger", "roles": ["USER", "ADMIN"] },
-    { "client": "room-service", "roles": ["SERVICE"] },
-    { "client": "reservation-service", "roles": ["SERVICE"] },
-    { "client": "payment-service", "roles": ["SERVICE"] }
+    {
+      "client": "hotel-reservation-swagger",
+      "roles": [
+        "USER",
+        "ADMIN",
+        "hotel:read",
+        "hotel:create",
+        "hotel:update",
+        "room:read",
+        "room:create",
+        "room:update",
+        "reservation:read",
+        "reservation:read-all",
+        "reservation:create",
+        "reservation:cancel",
+        "reservation:cancel-all",
+        "reservation:update",
+        "payment:create",
+        "payment:create-all",
+        "payment:refund",
+        "payment:refund-all"
+      ]
+    },
+    {
+      "client": "room-service",
+      "roles": [
+        "SERVICE",
+        "hotel:read"
+      ]
+    },
+    {
+      "client": "reservation-service",
+      "roles": [
+        "SERVICE",
+        "hotel:read",
+        "room:read"
+      ]
+    },
+    {
+      "client": "payment-service",
+      "roles": [
+        "SERVICE",
+        "hotel:read",
+        "room:read",
+        "reservation:read-all"
+      ]
+    }
   ],
   "users": [
     {
@@ -153,11 +325,47 @@
       "lastName": "Hotel",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "${ADMIN_PASSWORD}", "temporary": false }],
-      "realmRoles": ["default-roles-hotel-reservation", "ADMIN"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-hotel-reservation",
+        "ADMIN"
+      ]
     },
-    { "username": "service-account-room-service", "enabled": true, "serviceAccountClientId": "room-service", "realmRoles": ["SERVICE"] },
-    { "username": "service-account-reservation-service", "enabled": true, "serviceAccountClientId": "reservation-service", "realmRoles": ["SERVICE"] },
-    { "username": "service-account-payment-service", "enabled": true, "serviceAccountClientId": "payment-service", "realmRoles": ["SERVICE"] }
+    {
+      "username": "service-account-room-service",
+      "enabled": true,
+      "serviceAccountClientId": "room-service",
+      "realmRoles": [
+        "SERVICE",
+        "hotel:read"
+      ]
+    },
+    {
+      "username": "service-account-reservation-service",
+      "enabled": true,
+      "serviceAccountClientId": "reservation-service",
+      "realmRoles": [
+        "SERVICE",
+        "hotel:read",
+        "room:read"
+      ]
+    },
+    {
+      "username": "service-account-payment-service",
+      "enabled": true,
+      "serviceAccountClientId": "payment-service",
+      "realmRoles": [
+        "SERVICE",
+        "hotel:read",
+        "room:read",
+        "reservation:read-all"
+      ]
+    }
   ]
 }
