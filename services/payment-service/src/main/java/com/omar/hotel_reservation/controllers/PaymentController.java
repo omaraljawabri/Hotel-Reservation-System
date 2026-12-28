@@ -32,7 +32,7 @@ public class PaymentController {
 
     @Operation(summary = "This endpoint is responsible for pay a reservation",
             method = "POST",
-            description = "Needs the permission payment:create, and payment:create-all when it belongs to another user. The reservation is confirmed shortly after the answer. If it can't be confirmed anymore, the payment is refunded")
+            description = "The reservation is confirmed shortly after the answer. If it can't be confirmed anymore, the payment is refunded")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -51,7 +51,7 @@ public class PaymentController {
 
     @Operation(summary = "This endpoint is responsible for refund a payment",
             method = "POST",
-            description = "Needs the permission payment:refund, and payment:refund-all when it belongs to another user. The reservation is cancelled shortly after the answer")
+            description = "The reservation is cancelled shortly after the answer")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",

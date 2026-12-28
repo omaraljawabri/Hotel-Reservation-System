@@ -35,8 +35,7 @@ public class RoomController {
     private final RoomService roomService;
 
     @Operation(summary = "This endpoint is responsible for create a room",
-            method = "POST",
-            description = "Needs the permission room:create")
+            method = "POST")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -52,7 +51,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for update a room",
             method = "PUT",
-            description = "Needs the permission room:update. Existing reservations keep the hotel where they were made")
+            description = "Existing reservations keep the hotel where they were made")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -67,8 +66,7 @@ public class RoomController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all rooms paginated by hotel id",
-            method = "GET",
-            description = "Needs the permission room:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -87,8 +85,7 @@ public class RoomController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all rooms in operation by hotel id, no matter their reservations",
-            method = "GET",
-            description = "Needs the permission room:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -103,8 +100,7 @@ public class RoomController {
     }
 
     @Operation(summary = "This endpoint is responsible for get a room by their id",
-            method = "GET",
-            description = "Needs the permission room:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -119,8 +115,7 @@ public class RoomController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all rooms paginated",
-            method = "GET",
-            description = "Needs the permission room:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -133,8 +128,7 @@ public class RoomController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all rooms by their type",
-            method = "GET",
-            description = "Needs the permission room:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -148,7 +142,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for get many rooms by their ids in a single request",
             method = "GET",
-            description = "Needs the permission room:read. Accepts up to 100 ids, and the ones that don't exist are left out of the answer")
+            description = "Accepts up to 100 ids, and the ones that don't exist are left out of the answer")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request"),

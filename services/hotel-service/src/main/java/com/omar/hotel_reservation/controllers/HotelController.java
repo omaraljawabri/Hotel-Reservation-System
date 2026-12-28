@@ -34,8 +34,7 @@ public class HotelController {
     private final HotelService hotelService;
 
     @Operation(summary = "This endpoint is responsible for create a new hotel",
-            method = "POST",
-            description = "Needs the permission hotel:create")
+            method = "POST")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -48,8 +47,7 @@ public class HotelController {
     }
 
     @Operation(summary = "This endpoint is responsible for update an existing hotel",
-            method = "PUT",
-            description = "Needs the permission hotel:update")
+            method = "PUT")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -64,8 +62,7 @@ public class HotelController {
     }
 
     @Operation(summary = "This endpoint is responsible for get all hotels registered paginated",
-            method = "GET",
-            description = "Needs the permission hotel:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -78,8 +75,7 @@ public class HotelController {
     }
 
     @Operation(summary = "This endpoint is responsible for get an hotel by their id",
-            method = "GET",
-            description = "Needs the permission hotel:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -94,8 +90,7 @@ public class HotelController {
     }
 
     @Operation(summary = "This endpoint is responsible for get an hotel filtered by their attributes",
-            method = "GET",
-            description = "Needs the permission hotel:read")
+            method = "GET")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -109,7 +104,7 @@ public class HotelController {
 
     @Operation(summary = "This endpoint is responsible for get many hotels by their ids in a single request",
             method = "GET",
-            description = "Needs the permission hotel:read. Accepts up to 100 ids, and the ones that don't exist are left out of the answer")
+            description = "Accepts up to 100 ids, and the ones that don't exist are left out of the answer")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request"),
