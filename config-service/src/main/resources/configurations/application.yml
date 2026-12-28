@@ -43,8 +43,6 @@ resilience4j:
         ignore-exceptions:
           - org.springframework.web.client.HttpClientErrorException
 hotel-reservation:
-  gateway:
-    url: ${GATEWAY_URL:http://localhost:8080}
   mail:
     from: ${MAIL_FROM:no-reply@hotel-reservation.local}
 management:

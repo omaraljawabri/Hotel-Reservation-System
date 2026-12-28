@@ -35,7 +35,6 @@ x-keycloak-environment: &keycloak-environment
   KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/hotel-reservation/protocol/openid-connect/certs
 
 x-service-client-environment: &service-client-environment
-  GATEWAY_URL: http://gateway-service:8080
   KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hotel-reservation/protocol/openid-connect/token
 
 services:
