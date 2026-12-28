@@ -1,19 +1,17 @@
 package com.omar.hotel_reservation.clients;
 
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.oauth2.client.annotation.ClientRegistrationId;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
 
 import java.util.Optional;
 
-@FeignClient(
-        name = "hotel-service",
-        url = "${hotel-reservation.gateway.url}/api/v1/hotel",
-        dismiss404 = true
-)
+@HttpExchange("/api/v1/hotel")
+@ClientRegistrationId("keycloak")
 public interface HotelClient {
 
-    @GetMapping("/{id}")
+    @GetExchange("/{id}")
     Optional<HotelResponseDTO> findHotelById(@PathVariable("id") Long id);
 }
