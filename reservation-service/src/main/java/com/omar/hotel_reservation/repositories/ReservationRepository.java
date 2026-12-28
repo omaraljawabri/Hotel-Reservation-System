@@ -15,9 +15,6 @@ import java.util.UUID;
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
     List<Reservation> findAllByUserId(UUID userId);
     List<Reservation> findAllByUserIdAndStatus(UUID userId, Status status);
-    @Query("SELECT r FROM Reservation r WHERE r.checkOutDate < :dateTime")
-    List<Reservation> findAllByCheckOutDateBefore(@Param("dateTime") LocalDate dateTime);
-
     // The condition is checked by the database, so only one of the simultaneous requests cancels the reservation
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Reservation r SET r.status = Status.CANCELLED, r.cancellationDate = :cancellationDate " +
