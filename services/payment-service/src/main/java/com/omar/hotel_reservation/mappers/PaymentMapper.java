@@ -1,10 +1,10 @@
 package com.omar.hotel_reservation.mappers;
 
-import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
-import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
-import com.omar.hotel_reservation.dtos.response.PaymentResponseDTO;
-import com.omar.hotel_reservation.dtos.response.ReservationResponseDTO;
-import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
+import com.omar.hotel_reservation.application.dto.request.PaymentRequestDTO;
+import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
+import com.omar.hotel_reservation.application.dto.response.PaymentResponseDTO;
+import com.omar.hotel_reservation.application.dto.response.ReservationResponseDTO;
+import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.kafka.PaymentKafka;
 import org.springframework.stereotype.Service;

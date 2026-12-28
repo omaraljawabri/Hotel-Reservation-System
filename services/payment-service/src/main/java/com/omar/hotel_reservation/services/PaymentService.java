@@ -1,11 +1,11 @@
 package com.omar.hotel_reservation.services;
 
+import com.omar.hotel_reservation.application.dto.request.PaymentRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.RefundRequestDTO;
+import com.omar.hotel_reservation.application.dto.response.*;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.ReservationClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
-import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
-import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentStatus;
 import com.omar.hotel_reservation.exceptions.BusinessException;

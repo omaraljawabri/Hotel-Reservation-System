@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.dtos.response;
+package com.omar.hotel_reservation.application.dto.response;
 
 import com.omar.hotel_reservation.utils.ReservationStatus;
 

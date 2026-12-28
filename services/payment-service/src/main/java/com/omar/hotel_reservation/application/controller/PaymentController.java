@@ -1,8 +1,8 @@
-package com.omar.hotel_reservation.controllers;
+package com.omar.hotel_reservation.application.controller;
 
-import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
-import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
-import com.omar.hotel_reservation.dtos.response.PaymentResponseDTO;
+import com.omar.hotel_reservation.application.dto.request.PaymentRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.RefundRequestDTO;
+import com.omar.hotel_reservation.application.dto.response.PaymentResponseDTO;
 import com.omar.hotel_reservation.handler.ErrorMessage;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.services.PaymentService;
