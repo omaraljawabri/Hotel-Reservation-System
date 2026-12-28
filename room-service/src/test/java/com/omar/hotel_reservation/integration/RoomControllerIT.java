@@ -97,7 +97,7 @@ class RoomControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"USER"})
+    @ValueSource(strings = {"USER", "SERVICE"})
     @DisplayName("updateRoom returns 403 when caller is not ADMIN")
     void updateRoom_ReturnsForbidden_WhenCallerIsNotAdmin(String role) throws Exception {
         mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
