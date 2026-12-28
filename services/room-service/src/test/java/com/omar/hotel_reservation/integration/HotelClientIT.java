@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
-import com.omar.hotel_reservation.clients.HotelClient;
+import com.omar.hotel_reservation.client.hotel.HotelClient;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;

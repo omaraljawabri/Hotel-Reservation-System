@@ -4,7 +4,7 @@ import com.omar.hotel_reservation.application.dto.request.RoomPutRequestDTO;
 import com.omar.hotel_reservation.application.dto.request.RoomRequestDTO;
 import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
-import com.omar.hotel_reservation.clients.HotelClient;
+import com.omar.hotel_reservation.client.hotel.HotelClient;
 import com.omar.hotel_reservation.entities.RoomStatus;
 import com.omar.hotel_reservation.entities.RoomType;
 import com.omar.hotel_reservation.mappers.RoomMapper;

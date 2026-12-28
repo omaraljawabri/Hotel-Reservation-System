@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.clients;
+package com.omar.hotel_reservation.client.hotel;
 
 import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
 import org.springframework.web.bind.annotation.PathVariable;
