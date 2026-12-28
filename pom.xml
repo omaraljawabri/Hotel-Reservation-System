@@ -17,14 +17,14 @@
 	<description>Hotel reservation system based on microservices with Spring Cloud</description>
 
 	<modules>
-		<module>config-service</module>
-		<module>discovery-service</module>
-		<module>gateway-service</module>
-		<module>hotel-service</module>
-		<module>room-service</module>
-		<module>reservation-service</module>
-		<module>payment-service</module>
-		<module>notification-service</module>
+		<module>services/config-service</module>
+		<module>services/discovery-service</module>
+		<module>services/gateway-service</module>
+		<module>services/hotel-service</module>
+		<module>services/room-service</module>
+		<module>services/reservation-service</module>
+		<module>services/payment-service</module>
+		<module>services/notification-service</module>
 	</modules>
 
 	<properties>

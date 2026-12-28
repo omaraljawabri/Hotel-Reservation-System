@@ -10,7 +10,7 @@ WORKDIR /app
 RUN useradd --system --uid 10001 app
 
 ARG SERVICE
-COPY --from=build /workspace/${SERVICE}/target/${SERVICE}-*.jar app.jar
+COPY --from=build /workspace/services/${SERVICE}/target/${SERVICE}-*.jar app.jar
 
 USER app
 

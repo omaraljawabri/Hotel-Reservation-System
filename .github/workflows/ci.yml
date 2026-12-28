@@ -38,7 +38,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: relatorios-testes-unitarios
-          path: '*/target/surefire-reports/'
+          path: 'services/*/target/surefire-reports/'
 
   testes-integracao:
     name: Testes de integração (Testcontainers)
@@ -61,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: relatorios-testes-integracao
-          path: '*/target/failsafe-reports/'
+          path: 'services/*/target/failsafe-reports/'
 
   teste-de-fumaca:
     name: Teste de fumaça (Docker Compose)

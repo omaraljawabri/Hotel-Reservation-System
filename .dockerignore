@@ -1,4 +1,4 @@
 *
 !pom.xml
-!*-service/pom.xml
-!*-service/src/main/
+!services/*/pom.xml
+!services/*/src/main/
