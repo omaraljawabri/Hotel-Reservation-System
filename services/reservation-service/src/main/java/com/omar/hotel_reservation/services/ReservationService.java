@@ -30,17 +30,22 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 public class ReservationService {
 
     private static final int MAX_YEARS_AHEAD = 2;
+    private static final int MAX_IDS_PER_REQUEST = 100;
 
     private final ReservationRepository repository;
     private final HotelClient hotelClient;
@@ -83,12 +88,12 @@ public class ReservationService {
 
     public List<UserReservationResponseDTO> findByUserId(UUID userId) {
         List<Reservation> reservations = repository.findAllByUserId(userId);
-        return forEachReservation(reservations);
+        return toUserReservations(reservations);
     }
 
     public List<UserReservationResponseDTO> findConfirmedByUserId(UUID userId) {
         List<Reservation> reservations = repository.findAllByUserIdAndStatus(userId, Status.CONFIRMED);
-        return forEachReservation(reservations);
+        return toUserReservations(reservations);
     }
 
     @Transactional
@@ -209,12 +214,12 @@ public class ReservationService {
 
     private HotelResponseDTO validateHotel(Long hotelId){
         return hotelClient.findHotelById(hotelId)
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
+                .orElseThrow(() -> hotelNotFound(hotelId));
     }
 
     private RoomResponseDTO validateRoom(Long roomId){
         return roomClient.findRoomById(roomId)
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomId)));
+                .orElseThrow(() -> roomNotFound(roomId));
     }
 
     private RoomResponseDTO validateRoomOfHotel(HotelResponseDTO hotelResponseDTO, Long roomId){
@@ -228,13 +233,31 @@ public class ReservationService {
         return roomResponseDTO;
     }
 
-    private List<UserReservationResponseDTO> forEachReservation(List<Reservation> reservations){
-        List<UserReservationResponseDTO> userReservationResponseDTOS = new ArrayList<>();
-        for (Reservation reservation : reservations){
-            HotelResponseDTO hotelResponseDTO = validateHotel(reservation.getHotelId());
-            RoomResponseDTO roomResponseDTO = validateRoom(reservation.getRoomId());
-            userReservationResponseDTOS.add(mapper.toUserReservationResponse(reservation, hotelResponseDTO, roomResponseDTO));
+    private List<UserReservationResponseDTO> toUserReservations(List<Reservation> reservations){
+        Map<Long, HotelResponseDTO> hotels = findByIds(reservations.stream().map(Reservation::getHotelId), hotelClient::findHotelsByIds, HotelResponseDTO::id);
+        Map<Long, RoomResponseDTO> rooms = findByIds(reservations.stream().map(Reservation::getRoomId), roomClient::findRoomsByIds, RoomResponseDTO::id);
+        return reservations.stream()
+                .map(reservation -> mapper.toUserReservationResponse(reservation,
+                        Optional.ofNullable(hotels.get(reservation.getHotelId())).orElseThrow(() -> hotelNotFound(reservation.getHotelId())),
+                        Optional.ofNullable(rooms.get(reservation.getRoomId())).orElseThrow(() -> roomNotFound(reservation.getRoomId()))))
+                .toList();
+    }
+
+    private <T> Map<Long, T> findByIds(Stream<Long> ids, Function<List<Long>, List<T>> search, Function<T, Long> toId){
+        List<Long> distinctIds = ids.distinct().toList();
+        Map<Long, T> found = new HashMap<>();
+        for (int start = 0; start < distinctIds.size(); start += MAX_IDS_PER_REQUEST){
+            search.apply(distinctIds.subList(start, Math.min(start + MAX_IDS_PER_REQUEST, distinctIds.size())))
+                    .forEach(item -> found.put(toId.apply(item), item));
         }
-        return userReservationResponseDTOS;
+        return found;
+    }
+
+    private EntityNotFoundException hotelNotFound(Long hotelId){
+        return new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId));
+    }
+
+    private EntityNotFoundException roomNotFound(Long roomId){
+        return new EntityNotFoundException(String.format("Room with id: %d, not found", roomId));
     }
 }
