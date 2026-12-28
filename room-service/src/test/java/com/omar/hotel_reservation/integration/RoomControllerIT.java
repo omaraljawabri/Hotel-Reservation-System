@@ -7,6 +7,7 @@ import com.omar.hotel_reservation.utils.Status;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -25,7 +26,8 @@ class RoomControllerIT extends AbstractIntegrationTest {
 
     private static final String ROOT_URL = "/api/v1/room";
     private static final String ROOM = """
-            {"roomNumber": 101, "hotelId": 1, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}
+            {"roomNumber": 101, "hotelId": 1, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE",
+             "pricePerNight": 175.50, "currency": "BRL"}
             """;
 
     @Autowired
@@ -44,7 +46,19 @@ class RoomControllerIT extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(ROOM))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.roomNumber").value(101))
-                .andExpect(jsonPath("$.hotel.name").value("Hotel"));
+                .andExpect(jsonPath("$.hotel.name").value("Hotel"))
+                .andExpect(jsonPath("$.pricePerNight").value(175.50))
+                .andExpect(jsonPath("$.currency").value("BRL"));
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({"0, BRL", "-10, BRL", "10.999, BRL", "10, R$"})
+    @DisplayName("createRoom returns 400 when the price or the currency is invalid")
+    void createRoom_ReturnsBadRequest_WhenPriceIsInvalid(String price, String currency) throws Exception {
+        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ROOM.replace("175.50", price).replace("BRL", currency)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -65,30 +79,42 @@ class RoomControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "SERVICE"})
-    @DisplayName("updateRoom changes only the fields that were sent when caller is ADMIN or SERVICE")
-    void updateRoom_ChangesStatus_WhenCallerHasAccess(String role) throws Exception {
+    @Test
+    @DisplayName("updateRoom changes only the fields that were sent")
+    void updateRoom_ChangesSentFields_WhenUserIsAdmin() throws Exception {
         when(hotelClient.findHotelById(anyLong())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null, null,
                 "Brasil", "GO", "Goiania", null, Status.ACTIVE, Category.FIVE_STAR)));
 
-        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
+        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"id": 2, "status": "MAINTENANCE"}
+                                {"id": 5, "status": "MAINTENANCE", "pricePerNight": 99.90}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("MAINTENANCE"))
-                .andExpect(jsonPath("$.roomNumber").isNumber());
+                .andExpect(jsonPath("$.pricePerNight").value(99.90))
+                .andExpect(jsonPath("$.currency").value("BRL"))
+                .andExpect(jsonPath("$.roomNumber").value(401));
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"USER"})
     @DisplayName("updateRoom returns 403 when caller is a user")
-    void updateRoom_ReturnsForbidden_WhenCallerIsUser() throws Exception {
-        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken("USER"))
+    void updateRoom_ReturnsForbidden_WhenCallerIsNotAdmin(String role) throws Exception {
+        mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"id": 2, "status": "AVAILABLE"}
+                                {"id": 5, "status": "AVAILABLE"}
                                 """))
                 .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "room {0} -> {1}")
+    @CsvSource({"1, 150.00", "2, 350.00", "3, 220.00", "4, 220.00"})
+    @DisplayName("migrations give a price to the old rooms")
+    void findRoomById_ReturnsPrice_WhenRoomIsOld(Long id, double price) throws Exception {
+        mockMvc.perform(get(ROOT_URL + "/" + id).header("Authorization", bearerToken("SERVICE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pricePerNight").value(price))
+                .andExpect(jsonPath("$.currency").value("BRL"));
     }
 
     @Test

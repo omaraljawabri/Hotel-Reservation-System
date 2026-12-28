@@ -16,6 +16,8 @@ public class RoomMapper {
                 .capacity(roomRequestDTO.capacity())
                 .type(roomRequestDTO.type())
                 .status(roomRequestDTO.status())
+                .pricePerNight(roomRequestDTO.pricePerNight())
+                .currency(roomRequestDTO.currency())
                 .build();
     }
 
@@ -26,6 +28,8 @@ public class RoomMapper {
                 .capacity(room.getCapacity())
                 .type(room.getType())
                 .status(room.getStatus())
+                .pricePerNight(room.getPricePerNight())
+                .currency(room.getCurrency())
                 .hotel(hotelResponseDTO)
                 .build();
     }
