@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.application.dto.request;
 
-import com.omar.hotel_reservation.entities.RoomStatus;
-import com.omar.hotel_reservation.entities.RoomType;
+import com.omar.hotel_reservation.shared.enums.RoomStatus;
+import com.omar.hotel_reservation.shared.enums.RoomType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;

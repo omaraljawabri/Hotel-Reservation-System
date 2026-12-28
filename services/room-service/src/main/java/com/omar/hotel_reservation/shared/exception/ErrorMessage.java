@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.handler;
+package com.omar.hotel_reservation.shared.exception;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;

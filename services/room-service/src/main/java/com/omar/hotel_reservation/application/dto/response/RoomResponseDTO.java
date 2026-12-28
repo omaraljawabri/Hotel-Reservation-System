@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.application.dto.response;
 
-import com.omar.hotel_reservation.entities.RoomStatus;
-import com.omar.hotel_reservation.entities.RoomType;
+import com.omar.hotel_reservation.shared.enums.RoomStatus;
+import com.omar.hotel_reservation.shared.enums.RoomType;
 import lombok.Builder;
 
 import java.math.BigDecimal;

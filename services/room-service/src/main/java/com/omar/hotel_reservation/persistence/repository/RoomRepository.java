@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.persistence.repository;
 
-import com.omar.hotel_reservation.entities.RoomStatus;
-import com.omar.hotel_reservation.entities.RoomType;
 import com.omar.hotel_reservation.persistence.entity.Room;
+import com.omar.hotel_reservation.shared.enums.RoomStatus;
+import com.omar.hotel_reservation.shared.enums.RoomType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

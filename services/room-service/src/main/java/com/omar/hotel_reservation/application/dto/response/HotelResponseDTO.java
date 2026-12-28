@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.application.dto.response;
 
-import com.omar.hotel_reservation.utils.Category;
-import com.omar.hotel_reservation.utils.Status;
+import com.omar.hotel_reservation.shared.enums.Category;
+import com.omar.hotel_reservation.shared.enums.Status;
 
 public record HotelResponseDTO(
         Long id,
