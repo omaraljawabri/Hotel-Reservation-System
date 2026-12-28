@@ -2,7 +2,9 @@ package com.omar.hotel_reservation.integration;
 
 import com.omar.hotel_reservation.entities.NotificationType;
 import com.omar.hotel_reservation.repositories.NotificationRepository;
+import jakarta.mail.SendFailedException;
 import jakarta.mail.Session;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -85,6 +87,23 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
 
         verify(mailSender, timeout(20000)).send(any(MimeMessage.class));
         assertThat(consume("cancel-reservation-topic-dlt")).isEqualTo("not a json");
+    }
+
+    @Test
+    @DisplayName("email refused by the mail server or with an invalid address goes to the dead letter topic and doesn't block the next one")
+    void consume_ReadsNextMessage_WhenEmailIsRejected() throws Exception {
+        String payload = PAYLOADS.get("reservationKafka");
+        SendFailedException refused = new SendFailedException("550 User unknown", null, null, null,
+                new InternetAddress[]{new InternetAddress("ana@example.com")});
+        doThrow(new MailSendException("Refused", null, Map.of("message", refused))).doNothing().when(mailSender).send(any(MimeMessage.class));
+
+        publish("confirm-reservation-topic", null, payload);
+        publish("confirm-reservation-topic", null, payload.replace("ana@example.com", "not an email @"));
+        publish("confirm-reservation-topic", null, payload);
+
+        await().atMost(Duration.ofSeconds(20)).until(() -> repository.count() == 1);
+        verify(mailSender, times(2)).send(any(MimeMessage.class));
+        assertThat(consume("confirm-reservation-topic-dlt")).contains("ana@example.com");
     }
 
     @Test

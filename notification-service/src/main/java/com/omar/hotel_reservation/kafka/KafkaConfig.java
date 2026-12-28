@@ -1,5 +1,7 @@
 package com.omar.hotel_reservation.kafka;
 
+import com.omar.hotel_reservation.exceptions.EmailRejectedException;
+import jakarta.mail.MessagingException;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +12,7 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.converter.RecordMessageConverter;
 import org.springframework.kafka.support.converter.StringJacksonJsonMessageConverter;
 import org.springframework.util.backoff.ExponentialBackOff;
+import org.thymeleaf.exceptions.TemplateEngineException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
@@ -59,12 +62,14 @@ public class KafkaConfig {
     }
 
     // Waits longer after each failure and only gives up after an hour, sending the message to the "-dlt" topic.
-    // A message that can't be read goes there right away
+    // A message that can't be read or an email that will never be accepted goes there right away
     @Bean
     public DefaultErrorHandler errorHandler(KafkaOperations<?, ?> kafkaOperations){
         ExponentialBackOff backOff = new ExponentialBackOff(Duration.ofSeconds(1).toMillis(), 2);
         backOff.setMaxInterval(Duration.ofSeconds(30).toMillis());
         backOff.setMaxElapsedTime(Duration.ofHours(1).toMillis());
-        return new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafkaOperations), backOff);
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafkaOperations), backOff);
+        errorHandler.addNotRetryableExceptions(EmailRejectedException.class, MessagingException.class, TemplateEngineException.class);
+        return errorHandler;
     }
 }
