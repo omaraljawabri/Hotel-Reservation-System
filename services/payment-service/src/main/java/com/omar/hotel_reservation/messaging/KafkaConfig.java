@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.kafka;
+package com.omar.hotel_reservation.messaging;
 
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
