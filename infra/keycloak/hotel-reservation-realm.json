@@ -1,0 +1,163 @@
+{
+  "realm": "hotel-reservation",
+  "displayName": "Hotel Reservation System",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(8) and notUsername and notEmail",
+  "accessTokenLifespan": 300,
+  "smtpServer": {
+    "host": "${SMTP_HOST:mail-dev}",
+    "port": "${SMTP_PORT:1025}",
+    "from": "${MAIL_FROM:no-reply@hotel-reservation.local}",
+    "fromDisplayName": "Hotel Reservation System",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Guest that makes reservations" },
+      { "name": "ADMIN", "description": "Manages hotels, rooms and reservations" },
+      { "name": "SERVICE", "description": "Calls between services" },
+      { "name": "offline_access", "description": "${role_offline-access}" },
+      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
+      {
+        "name": "default-roles-hotel-reservation",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": ["USER", "offline_access", "uma_authorization"],
+          "client": { "account": ["view-profile", "manage-account"] }
+        }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-hotel-reservation" },
+  "clients": [
+    {
+      "clientId": "hotel-reservation-swagger",
+      "name": "Swagger UI",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "fullScopeAllowed": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${APP_BASE_URL:http://localhost:8080}/swagger-ui/oauth2-redirect.html"],
+      "webOrigins": ["${APP_BASE_URL:http://localhost:8080}"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "hotel-reservation-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "room-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "fullScopeAllowed": false,
+      "secret": "${ROOM_SERVICE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "hotel-reservation-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "reservation-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "fullScopeAllowed": false,
+      "secret": "${RESERVATION_SERVICE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "hotel-reservation-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "payment-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "fullScopeAllowed": false,
+      "secret": "${PAYMENT_SERVICE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "hotel-reservation-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [
+    { "client": "hotel-reservation-swagger", "roles": ["USER", "ADMIN"] },
+    { "client": "room-service", "roles": ["SERVICE"] },
+    { "client": "reservation-service", "roles": ["SERVICE"] },
+    { "client": "payment-service", "roles": ["SERVICE"] }
+  ],
+  "users": [
+    {
+      "username": "${ADMIN_EMAIL}",
+      "email": "${ADMIN_EMAIL}",
+      "firstName": "Admin",
+      "lastName": "Hotel",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${ADMIN_PASSWORD}", "temporary": false }],
+      "realmRoles": ["default-roles-hotel-reservation", "ADMIN"]
+    },
+    { "username": "service-account-room-service", "enabled": true, "serviceAccountClientId": "room-service", "realmRoles": ["SERVICE"] },
+    { "username": "service-account-reservation-service", "enabled": true, "serviceAccountClientId": "reservation-service", "realmRoles": ["SERVICE"] },
+    { "username": "service-account-payment-service", "enabled": true, "serviceAccountClientId": "payment-service", "realmRoles": ["SERVICE"] }
+  ]
+}

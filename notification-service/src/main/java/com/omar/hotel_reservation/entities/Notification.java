@@ -1,6 +1,5 @@
 package com.omar.hotel_reservation.entities;
 
-import com.omar.hotel_reservation.producers.auth.AuthConfirmation;
 import com.omar.hotel_reservation.producers.payment.PaymentKafka;
 import com.omar.hotel_reservation.producers.reservation.ReservationKafka;
 import lombok.AllArgsConstructor;
@@ -23,7 +22,6 @@ public class Notification {
     private String id;
     private NotificationType type;
     private LocalDateTime sentAt;
-    private AuthConfirmation authConfirmation;
     private ReservationKafka reservationKafka;
     private PaymentKafka paymentKafka;
 }

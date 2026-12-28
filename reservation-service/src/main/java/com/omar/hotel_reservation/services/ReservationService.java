@@ -2,7 +2,6 @@ package com.omar.hotel_reservation.services;
 
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.clients.UserClient;
 import com.omar.hotel_reservation.dtos.request.ReservationPutRequestDTO;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
@@ -11,7 +10,7 @@ import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.exceptions.BusinessException;
 import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
-import com.omar.hotel_reservation.exceptions.UserNotFoundException;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.CancelReservationProducer;
 import com.omar.hotel_reservation.kafka.ConfirmReservationProducer;
 import com.omar.hotel_reservation.kafka.ReservationKafka;
@@ -30,23 +29,21 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ReservationService {
 
     private final ReservationRepository repository;
-    private final UserClient userClient;
     private final HotelClient hotelClient;
     private final RoomClient roomClient;
     private final ReservationMapper mapper;
     private final ConfirmReservationProducer confirmReservationProducer;
     private final CancelReservationProducer cancelReservationProducer;
-    private final SystemTokenService systemTokenService;
 
     @Transactional
-    public ReservationResponseDTO createReservation(ReservationRequestDTO reservationRequestDTO) {
-        UserResponseDTO userResponseDTO = validateUser(reservationRequestDTO.userId());
+    public ReservationResponseDTO createReservation(ReservationRequestDTO reservationRequestDTO, AuthenticatedUser user) {
         HotelResponseDTO hotelResponseDTO = validateHotel(reservationRequestDTO.hotelId());
         RoomResponseDTO roomResponseDTO = validateRoom(reservationRequestDTO.roomId());
         if (!Objects.equals(roomResponseDTO.hotelId(), hotelResponseDTO.id())){
@@ -55,13 +52,13 @@ public class ReservationService {
         if (roomResponseDTO.status() != RoomStatus.AVAILABLE || hotelResponseDTO.status() != HotelStatus.ACTIVE){
             throw new BusinessException(String.format("Room with id: %d or Hotel with id: %d are not available", roomResponseDTO.id(), hotelResponseDTO.id()));
         }
-        Reservation reservation = mapper.toReservation(reservationRequestDTO);
+        Reservation reservation = mapper.toReservation(reservationRequestDTO, user);
         reservation.setStatus(Status.PENDING);
         reservation.setBookingDate(LocalDateTime.now());
         confirmReservationProducer.sendConfirmReservationTopic(new ReservationKafka(
-                userResponseDTO.firstName(),
-                userResponseDTO.lastName(),
-                userResponseDTO.email(),
+                reservation.getGuestFirstName(),
+                reservation.getGuestLastName(),
+                reservation.getGuestEmail(),
                 roomResponseDTO.roomNumber(),
                 hotelResponseDTO.name(),
                 hotelResponseDTO.country(),
@@ -72,41 +69,34 @@ public class ReservationService {
         ));
         updateRoom(roomResponseDTO, RoomStatus.RESERVED);
         Reservation reservationSaved = repository.save(reservation);
-        return mapper.toReservationResponse(reservationSaved, userResponseDTO, hotelResponseDTO, roomResponseDTO);
+        return mapper.toReservationResponse(reservationSaved, hotelResponseDTO, roomResponseDTO);
     }
 
-    public List<UserReservationResponseDTO> findByUserId(Long userId) {
-        UserResponseDTO userResponseDTO = validateUser(userId);
-        List<Reservation> reservations = repository.findAllByUserId(userResponseDTO.id());
+    public List<UserReservationResponseDTO> findByUserId(UUID userId) {
+        List<Reservation> reservations = repository.findAllByUserId(userId);
         return forEachReservation(reservations);
     }
 
-    public List<UserReservationResponseDTO> findConfirmedByUserId(Long userId) {
-        UserResponseDTO userResponseDTO = validateUser(userId);
-        List<Reservation> reservations = repository.findAllByUserIdAndStatus(userResponseDTO.id(), Status.CONFIRMED);
+    public List<UserReservationResponseDTO> findConfirmedByUserId(UUID userId) {
+        List<Reservation> reservations = repository.findAllByUserIdAndStatus(userId, Status.CONFIRMED);
         return forEachReservation(reservations);
     }
 
     @Transactional
-    public void cancelReservation(Long id, Long userId) {
-        Reservation reservation = repository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
-        UserResponseDTO userResponseDTO = validateUser(userId);
-        HotelResponseDTO hotelResponseDTO = validateHotel(reservation.getHotelId());
-        if (!Objects.equals(reservation.getUserId(), userId)){
-            throw new EntityDoesntBelongException(String.format("Reservation with id %d doesn't belong to user with id %d", reservation.getId(), userId));
-        }
-        if (reservation.getCheckInDate().isBefore(LocalDate.now()) || reservation.getCheckInDate().equals(LocalDate.now())){
+    public void cancelReservation(Long id, AuthenticatedUser user) {
+        Reservation reservation = findAccessibleReservation(id, user);
+        if (!reservation.getCheckInDate().isAfter(LocalDate.now())){
             throw new BusinessException("Your reservation time has already started, you can no longer cancel the reservation");
         }
-        reservation.setCancellationDate(LocalDateTime.now());
-        reservation.setStatus(Status.CANCELLED);
-        repository.save(reservation);
+        if (repository.cancel(id, LocalDateTime.now()) == 0){
+            throw new BusinessException(String.format("Reservation with id %d is already cancelled", id));
+        }
+        HotelResponseDTO hotelResponseDTO = validateHotel(reservation.getHotelId());
         RoomResponseDTO roomResponseDTO = validateRoom(reservation.getRoomId());
         cancelReservationProducer.sendCancelReservationTopic(new ReservationKafka(
-                userResponseDTO.firstName(),
-                userResponseDTO.lastName(),
-                userResponseDTO.email(),
+                reservation.getGuestFirstName(),
+                reservation.getGuestLastName(),
+                reservation.getGuestEmail(),
                 roomResponseDTO.roomNumber(),
                 hotelResponseDTO.name(),
                 hotelResponseDTO.country(),
@@ -118,9 +108,8 @@ public class ReservationService {
         updateRoom(roomResponseDTO, RoomStatus.AVAILABLE);
     }
 
-    public ReservationGetResponseDTO findById(Long id) {
-        return repository.findById(id).map(mapper::toReservationGetResponse)
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
+    public ReservationGetResponseDTO findById(Long id, AuthenticatedUser user) {
+        return mapper.toReservationGetResponse(findAccessibleReservation(id, user));
     }
 
     public void updateReservation(ReservationPutRequestDTO reservationPutRequestDTO) {
@@ -128,9 +117,6 @@ public class ReservationService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Entity with id: %d, not found", reservationPutRequestDTO.id())));
         if (reservationPutRequestDTO.hotelId() != null){
             reservation.setHotelId(reservationPutRequestDTO.hotelId());
-        }
-        if (reservationPutRequestDTO.userId() != null){
-            reservation.setUserId(reservationPutRequestDTO.userId());
         }
         if (reservationPutRequestDTO.roomId() != null){
             reservation.setRoomId(reservationPutRequestDTO.roomId());
@@ -147,18 +133,20 @@ public class ReservationService {
         repository.save(reservation);
     }
 
-    private UserResponseDTO validateUser(Long userId){
-        return userClient.findUserById(userId, systemTokenService.generateToken())
-                .orElseThrow(() -> new UserNotFoundException(String.format("User with id: %d, not found", userId)));
+    // Another user's reservation is answered as not found, so its existence isn't revealed
+    private Reservation findAccessibleReservation(Long id, AuthenticatedUser user){
+        return repository.findById(id)
+                .filter(reservation -> user.canAccess(reservation.getUserId()))
+                .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
     }
 
     private HotelResponseDTO validateHotel(Long hotelId){
-        return hotelClient.findHotelById(hotelId, systemTokenService.generateToken())
+        return hotelClient.findHotelById(hotelId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
     }
 
     private RoomResponseDTO validateRoom(Long roomId){
-        return roomClient.findRoomById(roomId, systemTokenService.generateToken())
+        return roomClient.findRoomById(roomId)
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomId)));
     }
 
@@ -170,7 +158,7 @@ public class ReservationService {
                 roomResponseDTO.capacity(),
                 roomResponseDTO.type(),
                 status
-        ), systemTokenService.generateToken());
+        ));
     }
 
     private List<UserReservationResponseDTO> forEachReservation(List<Reservation> reservations){

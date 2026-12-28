@@ -2,23 +2,22 @@ package com.omar.hotel_reservation.unit.service;
 
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.clients.UserClient;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
 import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
-import com.omar.hotel_reservation.dtos.response.UserResponseDTO;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.exceptions.BusinessException;
 import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.CancelReservationProducer;
 import com.omar.hotel_reservation.kafka.ConfirmReservationProducer;
 import com.omar.hotel_reservation.mappers.ReservationMapper;
 import com.omar.hotel_reservation.repositories.ReservationRepository;
 import com.omar.hotel_reservation.services.ReservationService;
-import com.omar.hotel_reservation.services.SystemTokenService;
 import com.omar.hotel_reservation.utils.*;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
@@ -39,6 +39,12 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ReservationServiceTest {
 
+    private static final AuthenticatedUser USER = new AuthenticatedUser(UUID.randomUUID(), "Ana", "Silva", "ana@example.com", false);
+
+    private static final AuthenticatedUser ANOTHER_USER = new AuthenticatedUser(UUID.randomUUID(), "Bia", "Souza", "bia@example.com", false);
+
+    private static final AuthenticatedUser ADMIN = new AuthenticatedUser(UUID.randomUUID(), "Admin", "Hotel", "admin@example.com", true);
+
     private static final LocalDate CHECK_IN = LocalDate.now().plusDays(10);
 
     @InjectMocks
@@ -46,9 +52,6 @@ class ReservationServiceTest {
 
     @Mock
     private ReservationRepository repository;
-
-    @Mock
-    private UserClient userClient;
 
     @Mock
     private HotelClient hotelClient;
@@ -62,19 +65,15 @@ class ReservationServiceTest {
     @Mock
     private CancelReservationProducer cancelReservationProducer;
 
-    @Mock
-    private SystemTokenService systemTokenService;
-
     @Spy
     private ReservationMapper mapper;
 
     @BeforeEach
     void setup(){
-        lenient().when(userClient.findUserById(eq(1L), any())).thenReturn(Optional.of(
-                new UserResponseDTO(1L, "Ana", "Silva", "ana@example.com", UserRole.USER, true)));
-        lenient().when(hotelClient.findHotelById(eq(1L), any())).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
+        lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(repository.save(any(Reservation.class))).then(returnsFirstArg());
+        lenient().when(repository.cancel(eq(1L), any())).thenReturn(1);
     }
 
     @Test
@@ -82,8 +81,8 @@ class ReservationServiceTest {
     void createReservation_ReservesRoom_WhenRoomIsAvailable() {
         mockRoom(1L, RoomStatus.AVAILABLE);
 
-        assertThat(reservationService.createReservation(createRequest()).status()).isEqualTo(Status.PENDING);
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.RESERVED), any());
+        assertThat(reservationService.createReservation(createRequest(), USER).status()).isEqualTo(Status.PENDING);
+        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.RESERVED));
     }
 
     @Test
@@ -92,7 +91,7 @@ class ReservationServiceTest {
         mockRoom(1L, RoomStatus.OCCUPIED);
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> reservationService.createReservation(createRequest()));
+                .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
         verify(repository, never()).save(any());
     }
 
@@ -102,7 +101,7 @@ class ReservationServiceTest {
         mockRoom(2L, RoomStatus.AVAILABLE);
 
         assertThatExceptionOfType(EntityDoesntBelongException.class)
-                .isThrownBy(() -> reservationService.createReservation(createRequest()));
+                .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));
     }
 
     @Test
@@ -112,10 +111,10 @@ class ReservationServiceTest {
         Reservation reservation = createReservation(CHECK_IN);
         when(repository.findById(1L)).thenReturn(Optional.of(reservation));
 
-        reservationService.cancelReservation(1L, 1L);
+        reservationService.cancelReservation(1L, USER);
 
-        assertThat(reservation.getStatus()).isEqualTo(Status.CANCELLED);
-        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.AVAILABLE), any());
+        verify(repository).cancel(eq(1L), any());
+        verify(roomClient).updateRoom(argThat((RoomRequestDTO room) -> room.status() == RoomStatus.AVAILABLE));
     }
 
     @Test
@@ -124,20 +123,54 @@ class ReservationServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(createReservation(LocalDate.now())));
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> reservationService.cancelReservation(1L, 1L));
+                .isThrownBy(() -> reservationService.cancelReservation(1L, USER));
+    }
+
+    @Test
+    @DisplayName("cancelReservation throws BusinessException and keeps the room when reservation is already cancelled")
+    void cancelReservation_ThrowsBusinessException_WhenReservationIsCancelled() {
+        when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
+        when(repository.cancel(eq(1L), any())).thenReturn(0);
+
+        assertThatExceptionOfType(BusinessException.class)
+                .isThrownBy(() -> reservationService.cancelReservation(1L, USER));
+
+        verify(roomClient, never()).updateRoom(any());
+    }
+
+    @Test
+    @DisplayName("cancelReservation throws EntityNotFoundException when reservation belongs to another user")
+    void cancelReservation_ThrowsEntityNotFoundException_WhenReservationBelongsToAnotherUser() {
+        when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
+
+        assertThatExceptionOfType(EntityNotFoundException.class)
+                .isThrownBy(() -> reservationService.cancelReservation(1L, ANOTHER_USER));
+
+        verify(repository, never()).cancel(any(), any());
+    }
+
+    @Test
+    @DisplayName("cancelReservation notifies the guest when who cancels is an ADMIN")
+    void cancelReservation_NotifiesGuest_WhenUserIsAdmin() {
+        mockRoom(1L, RoomStatus.RESERVED);
+        when(repository.findById(1L)).thenReturn(Optional.of(createReservation(CHECK_IN)));
+
+        reservationService.cancelReservation(1L, ADMIN);
+
+        verify(cancelReservationProducer).sendCancelReservationTopic(argThat(message -> message.email().equals(USER.email())));
     }
 
     private void mockRoom(Long hotelId, RoomStatus status){
-        when(roomClient.findRoomById(eq(1L), any())).thenReturn(Optional.of(
+        when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
                 new RoomResponseDTO(1L, 101, hotelId, 2, RoomType.DOUBLE, status)));
     }
 
     private ReservationRequestDTO createRequest(){
-        return new ReservationRequestDTO(1L, 1L, 1L, CHECK_IN, CHECK_IN.plusDays(2));
+        return new ReservationRequestDTO(1L, 1L, CHECK_IN, CHECK_IN.plusDays(2));
     }
 
     private Reservation createReservation(LocalDate checkIn){
-        return Reservation.builder().id(1L).hotelId(1L).roomId(1L).userId(1L).checkInDate(checkIn)
+        return Reservation.builder().id(1L).hotelId(1L).roomId(1L).userId(USER.id()).guestEmail(USER.email()).checkInDate(checkIn)
                 .checkOutDate(checkIn.plusDays(2)).status(Status.PENDING).build();
     }
 }

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @AllArgsConstructor
@@ -23,7 +24,7 @@ public class Payment {
 
     private Long reservationId;
 
-    private Long userId;
+    private UUID userId;
 
     private BigDecimal amount;
 

@@ -7,10 +7,12 @@ import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Payment;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class PaymentMapper {
 
-    public Payment toPayment(PaymentRequestDTO paymentRequestDTO, Long userId){
+    public Payment toPayment(PaymentRequestDTO paymentRequestDTO, UUID userId){
         return Payment.builder()
                 .reservationId(paymentRequestDTO.reservationId())
                 .userId(userId)

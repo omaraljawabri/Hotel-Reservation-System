@@ -13,15 +13,13 @@ x-postgres-environment: &postgres-environment
   POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no arquivo .env}
 
 services:
-  postgres-auth:
+  postgres-keycloak:
     <<: *postgres
     environment:
       <<: *postgres-environment
-      POSTGRES_DB: authentication-db
-    ports:
-      - "127.0.0.1:5432:5432"
+      POSTGRES_DB: keycloak
     volumes:
-      - postgres-data-auth:/var/lib/postgresql/data
+      - postgres-data-keycloak:/var/lib/postgresql/data
 
   postgres-hotel:
     <<: *postgres
@@ -62,6 +60,42 @@ services:
       - "127.0.0.1:5436:5432"
     volumes:
       - postgres-data-payment:/var/lib/postgresql/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?defina KEYCLOAK_ADMIN no arquivo .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no arquivo .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloak
+      KC_DB_USERNAME: ${DB_USERNAME:?defina DB_USERNAME no arquivo .env}
+      KC_DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no arquivo .env}
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@hotel-reservation.local}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?defina ADMIN_EMAIL no arquivo .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no arquivo .env}
+      ROOM_SERVICE_CLIENT_SECRET: ${ROOM_SERVICE_CLIENT_SECRET:?defina ROOM_SERVICE_CLIENT_SECRET no arquivo .env}
+      RESERVATION_SERVICE_CLIENT_SECRET: ${RESERVATION_SERVICE_CLIENT_SECRET:?defina RESERVATION_SERVICE_CLIENT_SECRET no arquivo .env}
+      PAYMENT_SERVICE_CLIENT_SECRET: ${PAYMENT_SERVICE_CLIENT_SECRET:?defina PAYMENT_SERVICE_CLIENT_SECRET no arquivo .env}
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5m
+      start_interval: 5s
+    depends_on:
+      postgres-keycloak:
+        condition: service_healthy
 
   mongodb:
     image: mongo:8.3.18
@@ -112,7 +146,7 @@ services:
       - "127.0.0.1:1025:1025"
 
 volumes:
-  postgres-data-auth:
+  postgres-data-keycloak:
   postgres-data-hotel:
   postgres-data-room:
   postgres-data-reservation:

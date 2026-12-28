@@ -6,8 +6,10 @@ import com.omar.hotel_reservation.dtos.response.ReservationGetResponseDTO;
 import com.omar.hotel_reservation.dtos.response.ReservationResponseDTO;
 import com.omar.hotel_reservation.dtos.response.UserReservationResponseDTO;
 import com.omar.hotel_reservation.handler.ErrorMessage;
+import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.services.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,9 +21,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/reservation")
@@ -46,11 +50,12 @@ public class ReservationController {
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ReservationResponseDTO> createReservation(@RequestBody @Valid ReservationRequestDTO reservationRequestDTO){
-        return new ResponseEntity<>(reservationService.createReservation(reservationRequestDTO), HttpStatus.CREATED);
+    public ResponseEntity<ReservationResponseDTO> createReservation(@RequestBody @Valid ReservationRequestDTO reservationRequestDTO,
+                                                                    @Parameter(hidden = true) JwtAuthenticationToken authentication){
+        return new ResponseEntity<>(reservationService.createReservation(reservationRequestDTO, AuthenticatedUser.from(authentication)), HttpStatus.CREATED);
     }
 
-    @Operation(summary = "This endpoint is responsible for cancel a reservation by their id and user id",
+    @Operation(summary = "This endpoint is responsible for cancel a reservation of the authenticated user",
             method = "POST",
             description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
     @ApiResponses(value = {
@@ -63,15 +68,15 @@ public class ReservationController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
-    @PostMapping("/cancel/{id}/{user-id}")
-    public ResponseEntity<Void> cancelReservation(@PathVariable("id") Long id, @PathVariable("user-id") Long userId){
-        reservationService.cancelReservation(id, userId);
+    @PostMapping("/cancel/{id}")
+    public ResponseEntity<Void> cancelReservation(@PathVariable("id") Long id, @Parameter(hidden = true) JwtAuthenticationToken authentication){
+        reservationService.cancelReservation(id, AuthenticatedUser.from(authentication));
         return ResponseEntity.ok().build();
     }
 
     @Operation(summary = "This endpoint is responsible for update a reservation",
             method = "PUT",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs ROLE_ADMIN or ROLE_SERVICE to be accessed")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -88,7 +93,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for get all reservations by user id",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs ROLE_ADMIN to be accessed")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -98,11 +103,11 @@ public class ReservationController {
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
     @GetMapping("/user/{user-id}")
-    public ResponseEntity<List<UserReservationResponseDTO>> findReservationByUserId(@PathVariable("user-id") Long userId){
+    public ResponseEntity<List<UserReservationResponseDTO>> findReservationByUserId(@PathVariable("user-id") UUID userId){
         return ResponseEntity.ok(reservationService.findByUserId(userId));
     }
 
-    @Operation(summary = "This endpoint is responsible for get all confirmed reservations by user id",
+    @Operation(summary = "This endpoint is responsible for get all reservations of the authenticated user",
             method = "GET",
             description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
     @ApiResponses(value = {
@@ -113,14 +118,30 @@ public class ReservationController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
-    @GetMapping("/confirmed/user/{user-id}")
-    public ResponseEntity<List<UserReservationResponseDTO>> findConfirmedReservationByUserId(@PathVariable("user-id") Long userId){
-        return ResponseEntity.ok(reservationService.findConfirmedByUserId(userId));
+    @GetMapping("/me")
+    public ResponseEntity<List<UserReservationResponseDTO>> findMyReservations(@Parameter(hidden = true) JwtAuthenticationToken authentication){
+        return ResponseEntity.ok(reservationService.findByUserId(AuthenticatedUser.from(authentication).id()));
+    }
+
+    @Operation(summary = "This endpoint is responsible for get all confirmed reservations of the authenticated user",
+            method = "GET",
+            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Operation successful"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden"),
+            @ApiResponse(responseCode = "404", description = "Not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
+            @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
+    })
+    @GetMapping("/me/confirmed")
+    public ResponseEntity<List<UserReservationResponseDTO>> findMyConfirmedReservations(@Parameter(hidden = true) JwtAuthenticationToken authentication){
+        return ResponseEntity.ok(reservationService.findConfirmedByUserId(AuthenticatedUser.from(authentication).id()));
     }
 
     @Operation(summary = "This endpoint is responsible for get a reservation by their id",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Only the owner of the reservation, ROLE_ADMIN or ROLE_SERVICE can access it")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -130,7 +151,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<ReservationGetResponseDTO> findReservationById(@PathVariable("id") Long id){
-        return ResponseEntity.ok(reservationService.findById(id));
+    public ResponseEntity<ReservationGetResponseDTO> findReservationById(@PathVariable("id") Long id, @Parameter(hidden = true) JwtAuthenticationToken authentication){
+        return ResponseEntity.ok(reservationService.findById(id, AuthenticatedUser.from(authentication)));
     }
 }

@@ -26,7 +26,7 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
         spring.json.trusted.packages: '*'
-        spring.json.type.mapping: authConfirmation:com.omar.hotel_reservation.producers.auth.AuthConfirmation,reservationKafka:com.omar.hotel_reservation.producers.reservation.ReservationKafka,paymentKafka:com.omar.hotel_reservation.producers.payment.PaymentKafka
+        spring.json.type.mapping: reservationKafka:com.omar.hotel_reservation.producers.reservation.ReservationKafka,paymentKafka:com.omar.hotel_reservation.producers.payment.PaymentKafka
 management:
   health:
     mail:

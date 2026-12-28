@@ -11,8 +11,6 @@ spring:
 eureka:
   client:
     enabled: false
-AUTH_TOKEN_SECRET: segredo-usado-somente-nos-testes
 DB_USERNAME: test
 DB_PASSWORD: test
-SYSTEM_TOKEN_EMAIL: system@hotel-reservation.local
-SYSTEM_TOKEN_PASSWORD: test
+PAYMENT_SERVICE_CLIENT_SECRET: test

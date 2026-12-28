@@ -5,11 +5,12 @@ import com.omar.hotel_reservation.entities.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record PaymentResponseDTO(
         Long id,
         Long reservationId,
-        Long userId,
+        UUID userId,
         BigDecimal amount,
         String currency,
         LocalDateTime paymentDate,

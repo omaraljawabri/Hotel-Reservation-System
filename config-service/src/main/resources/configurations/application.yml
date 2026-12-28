@@ -12,19 +12,22 @@ spring:
     datatype:
       enum:
         write-enums-using-to-string: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/hotel-reservation}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/hotel-reservation/protocol/openid-connect/certs}
+          audiences:
+            - hotel-reservation-api
+          authorities-claim-expressions:
+            - "[realm_access][roles]"
+          authority-prefix: ROLE_
 hotel-reservation:
-  base-url: ${APP_BASE_URL:http://localhost:8080}
   gateway:
     url: ${GATEWAY_URL:http://localhost:8080}
   mail:
     from: ${MAIL_FROM:no-reply@hotel-reservation.local}
-  auth:
-    token:
-      secret: ${AUTH_TOKEN_SECRET}
-system:
-  token:
-    email: ${SYSTEM_TOKEN_EMAIL}
-    password: ${SYSTEM_TOKEN_PASSWORD}
 management:
   endpoints:
     web:

@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     open-pull-requests-limit: 5
     groups:
       dependencias-maven:
@@ -16,6 +19,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
       github-actions:
         patterns: ['*']
@@ -24,7 +30,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     ignore:
+      # A tag também define a versão do Java, que só muda junto com o projeto
+      - dependency-name: maven
       - dependency-name: '*'
         update-types: [version-update:semver-major]
 
@@ -32,6 +43,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
       imagens-docker:
         patterns: ['*']

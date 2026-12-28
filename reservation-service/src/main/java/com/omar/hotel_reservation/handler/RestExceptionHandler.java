@@ -2,7 +2,6 @@ package com.omar.hotel_reservation.handler;
 
 import com.omar.hotel_reservation.exceptions.BusinessException;
 import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
-import com.omar.hotel_reservation.exceptions.UserNotFoundException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,19 +35,6 @@ public class RestExceptionHandler {
                         .message(exception.getMessage())
                         .httpStatus(HttpStatus.BAD_REQUEST)
                         .statusCode(HttpStatus.BAD_REQUEST.value())
-                        .build()
-        );
-    }
-
-    @ExceptionHandler(UserNotFoundException.class)
-    private ResponseEntity<ErrorMessage> handler(UserNotFoundException exception){
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                ErrorMessage.builder()
-                        .timestamp(LocalDateTime.now())
-                        .title("User not found")
-                        .message(exception.getMessage())
-                        .httpStatus(HttpStatus.NOT_FOUND)
-                        .statusCode(HttpStatus.NOT_FOUND.value())
                         .build()
         );
     }
