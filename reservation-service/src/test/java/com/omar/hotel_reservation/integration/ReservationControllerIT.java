@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
@@ -229,6 +230,45 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("findAvailableRooms returns the rooms without reservations in the period and the total of the stay")
+    void findAvailableRooms_ReturnsFreeRooms_WhenHotelIsActive() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Reservation reserved = repository.save(createReservation(Status.PENDING));
+        Reservation cancelled = repository.save(createReservation(Status.CANCELLED));
+        when(roomClient.findRoomsInOperation(1L)).thenReturn(List.of(
+                createRoom(reserved.getRoomId(), RoomStatus.AVAILABLE), createRoom(cancelled.getRoomId(), RoomStatus.AVAILABLE)));
+
+        findAvailableRooms(reserved.getCheckInDate().minusDays(1), reserved.getCheckInDate().plusDays(1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(cancelled.getRoomId()))
+                .andExpect(jsonPath("$[0].totalAmount").value(351.00))
+                .andExpect(jsonPath("$[0].currency").value("BRL"));
+        findAvailableRooms(reserved.getCheckOutDate(), reserved.getCheckOutDate().plusDays(1))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("findAvailableRooms returns nothing when the hotel is inactive or has no rooms")
+    void findAvailableRooms_ReturnsEmpty_WhenThereAreNoRooms() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(10);
+        when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(HOTEL));
+        findAvailableRooms(checkIn, checkIn.plusDays(1)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null, null,
+                "Brasil", "GO", "Goiania", null, HotelStatus.INACTIVE, HotelCategory.FIVE_STAR)));
+        when(roomClient.findRoomsInOperation(1L)).thenReturn(List.of(createRoom(1L, RoomStatus.AVAILABLE)));
+        findAvailableRooms(checkIn, checkIn.plusDays(1)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now")
+    @CsvSource({"-1, 2", "10, 10"})
+    @DisplayName("findAvailableRooms returns 400 when the period is invalid")
+    void findAvailableRooms_ReturnsBadRequest_WhenPeriodIsInvalid(int checkIn, int checkOut) throws Exception {
+        findAvailableRooms(LocalDate.now().plusDays(checkIn), LocalDate.now().plusDays(checkOut)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("cancelReservation releases the period for another reservation")
     void cancelReservation_ReleasesPeriod_WhenReservationIsCancelled() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
@@ -278,6 +318,11 @@ class ReservationControllerIT extends AbstractIntegrationTest {
 
     private RoomResponseDTO createRoom(Long id, RoomStatus status){
         return new RoomResponseDTO(id, 101, 1L, 2, RoomType.DOUBLE, status, PRICE, "BRL");
+    }
+
+    private ResultActions findAvailableRooms(LocalDate checkIn, LocalDate checkOut) throws Exception {
+        return mockMvc.perform(get(ROOT_URL + "/available-rooms").header("Authorization", bearerToken("USER"))
+                .param("hotelId", "1").param("checkInDate", checkIn.toString()).param("checkOutDate", checkOut.toString()));
     }
 
     private int reserve(Long roomId, LocalDate checkIn, LocalDate checkOut) throws Exception {

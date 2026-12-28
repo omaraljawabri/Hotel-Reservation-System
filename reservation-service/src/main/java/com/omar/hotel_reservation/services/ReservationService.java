@@ -31,6 +31,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -73,6 +74,19 @@ public class ReservationService {
                 reservation.getCheckOutDate()
         ));
         return mapper.toReservationResponse(reservationSaved, hotelResponseDTO, roomResponseDTO);
+    }
+
+    public List<AvailableRoomResponseDTO> findAvailableRooms(Long hotelId, LocalDate checkInDate, LocalDate checkOutDate) {
+        validatePeriod(checkInDate, checkOutDate);
+        if (validateHotel(hotelId).status() != HotelStatus.ACTIVE){
+            return List.of();
+        }
+        List<RoomResponseDTO> rooms = roomClient.findRoomsInOperation(hotelId);
+        Set<Long> reservedRoomIds = repository.findReservedRoomIds(rooms.stream().map(RoomResponseDTO::id).toList(), checkInDate, checkOutDate);
+        return rooms.stream()
+                .filter(room -> !reservedRoomIds.contains(room.id()))
+                .map(room -> mapper.toAvailableRoomResponse(room, calculateTotal(room, checkInDate, checkOutDate)))
+                .toList();
     }
 
     public List<UserReservationResponseDTO> findByUserId(UUID userId) {
@@ -158,9 +172,12 @@ public class ReservationService {
 
     // Kept in the reservation, so a new price for the room doesn't change what was agreed with the guest
     private void setTotal(Reservation reservation, RoomResponseDTO roomResponseDTO){
-        long nights = ChronoUnit.DAYS.between(reservation.getCheckInDate(), reservation.getCheckOutDate());
-        reservation.setTotalAmount(roomResponseDTO.pricePerNight().multiply(BigDecimal.valueOf(nights)));
+        reservation.setTotalAmount(calculateTotal(roomResponseDTO, reservation.getCheckInDate(), reservation.getCheckOutDate()));
         reservation.setCurrency(roomResponseDTO.currency());
+    }
+
+    private BigDecimal calculateTotal(RoomResponseDTO roomResponseDTO, LocalDate checkInDate, LocalDate checkOutDate){
+        return roomResponseDTO.pricePerNight().multiply(BigDecimal.valueOf(ChronoUnit.DAYS.between(checkInDate, checkOutDate)));
     }
 
     private void validatePeriod(LocalDate checkInDate, LocalDate checkOutDate){

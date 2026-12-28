@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
@@ -18,6 +19,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("SELECT COUNT(r) > 0 FROM Reservation r WHERE r.roomId = :roomId AND r.status <> Status.CANCELLED " +
             "AND r.checkInDate < :checkOutDate AND r.checkOutDate > :checkInDate")
     boolean existsInPeriod(@Param("roomId") Long roomId, @Param("checkInDate") LocalDate checkInDate, @Param("checkOutDate") LocalDate checkOutDate);
+
+    @Query("SELECT r.roomId FROM Reservation r WHERE r.roomId IN :roomIds AND r.status <> Status.CANCELLED " +
+            "AND r.checkInDate < :checkOutDate AND r.checkOutDate > :checkInDate")
+    Set<Long> findReservedRoomIds(@Param("roomIds") List<Long> roomIds, @Param("checkInDate") LocalDate checkInDate, @Param("checkOutDate") LocalDate checkOutDate);
 
     // The condition is checked by the database, so only one of the simultaneous requests cancels the reservation
     @Modifying(clearAutomatically = true)

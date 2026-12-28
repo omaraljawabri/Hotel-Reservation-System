@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 
+import java.util.List;
 import java.util.Optional;
 
 @HttpExchange("/api/v1/room")
@@ -12,4 +13,8 @@ public interface RoomClient {
 
     @GetExchange("/{id}")
     Optional<RoomResponseDTO> findRoomById(@PathVariable("id") Long id);
+
+    // Rooms in operation, no matter their reservations
+    @GetExchange("/available/{hotel-id}")
+    List<RoomResponseDTO> findRoomsInOperation(@PathVariable("hotel-id") Long hotelId);
 }
