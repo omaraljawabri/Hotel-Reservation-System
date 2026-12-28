@@ -61,6 +61,10 @@ resilience4j:
 hotel-reservation:
   mail:
     from: ${MAIL_FROM:no-reply@hotel-reservation.local}
+logging:
+  level:
+    # Registra o conteúdo da mensagem, que tem o nome e o e-mail do hóspede. A outbox já registra a falha
+    "[org.springframework.kafka.support.LoggingProducerListener]": "off"
 management:
   endpoints:
     web:
