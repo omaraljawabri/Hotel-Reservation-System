@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.clients;
+package com.omar.hotel_reservation.configuration;
 
 import com.omar.hotel_reservation.client.hotel.HotelClient;
 import com.omar.hotel_reservation.client.reservation.ReservationClient;

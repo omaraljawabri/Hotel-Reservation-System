@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.infra.security;
+package com.omar.hotel_reservation.configuration.security;
 
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.OAuthFlow;
