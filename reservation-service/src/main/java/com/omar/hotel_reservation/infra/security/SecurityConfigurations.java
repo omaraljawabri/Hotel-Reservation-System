@@ -43,7 +43,7 @@ public class SecurityConfigurations {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(AUTH_WHITE_LIST).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/reservation/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/reservation").hasAnyRole("ADMIN", "SERVICE")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/reservation").hasRole("ADMIN")
                         .requestMatchers("/api/v1/reservation/user/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

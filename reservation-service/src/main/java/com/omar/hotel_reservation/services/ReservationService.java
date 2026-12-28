@@ -131,9 +131,6 @@ public class ReservationService {
         if (reservation.getStatus() == Status.CANCELLED){
             throw new BusinessException(String.format("Reservation with id %d is cancelled and can't be changed", reservation.getId()));
         }
-        if (!hasExpectedTotal(reservation, reservationPutRequestDTO)){
-            throw new BusinessException(String.format("The total of the reservation with id %d has changed", reservation.getId()));
-        }
         if (reservation.getStatus() == Status.CONFIRMED && reservationPutRequestDTO.status() == Status.PENDING){
             throw new BusinessException(String.format("Reservation with id %d is already confirmed", reservation.getId()));
         }
@@ -154,13 +151,6 @@ public class ReservationService {
             reservation.setStatus(reservationPutRequestDTO.status());
         }
         saveReservation(reservation);
-    }
-
-    private boolean hasExpectedTotal(Reservation reservation, ReservationPutRequestDTO reservationPutRequestDTO){
-        BigDecimal amount = reservationPutRequestDTO.expectedTotalAmount();
-        String currency = reservationPutRequestDTO.expectedCurrency();
-        return (amount == null || (reservation.getTotalAmount() != null && amount.compareTo(reservation.getTotalAmount()) == 0))
-                && (currency == null || currency.equals(reservation.getCurrency()));
     }
 
     private boolean changeStay(Reservation reservation, ReservationPutRequestDTO reservationPutRequestDTO){
