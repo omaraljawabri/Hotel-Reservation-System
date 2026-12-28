@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -104,5 +105,20 @@ public class HotelController {
     @GetMapping("/filter")
     public ResponseEntity<List<Hotel>> findHotelByFilters(HotelQueryFilter hotelQueryFilter){
         return ResponseEntity.ok(hotelService.findByFilters(hotelQueryFilter));
+    }
+
+    @Operation(summary = "This endpoint is responsible for get many hotels by their ids in a single request",
+            method = "GET",
+            description = "Needs the permission hotel:read. Accepts up to 100 ids, and the ones that don't exist are left out of the answer")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Operation successful"),
+            @ApiResponse(responseCode = "400", description = "Bad request"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden"),
+            @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
+    })
+    @GetMapping("/batch")
+    public ResponseEntity<List<Hotel>> findHotelsByIds(@RequestParam @Size(min = 1, max = 100) List<Long> ids){
+        return ResponseEntity.ok(hotelService.findAllByIds(ids));
     }
 }
