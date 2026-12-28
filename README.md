@@ -58,6 +58,7 @@ The values in `.env.example` are for local development only. The `.env` file is 
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Account of the Keycloak console |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First user with the ADMIN role |
 | `ROOM_SERVICE_CLIENT_SECRET`, `RESERVATION_SERVICE_CLIENT_SECRET`, `PAYMENT_SERVICE_CLIENT_SECRET` | Credentials used by each service to call the others |
+| `RESERVATION_EXPIRATION` | How long a reservation waits for the payment before the room becomes available again (`30m` by default) |
 | `APP_BASE_URL` | Public address of the gateway |
 | `MAIL_FROM` | Sender of the emails |
 
