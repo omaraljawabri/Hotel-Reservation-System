@@ -50,7 +50,7 @@ public class PaymentService {
             throw new BusinessException(String.format("Reservation with id %d is not able to be payed", reservationResponseDTO.id()));
         }
         if (reservationResponseDTO.totalAmount() == null){
-            throw new BusinessException(String.format("Reservation with id %d was made before the rooms had a price, make a new one", reservationResponseDTO.id()));
+            throw new BusinessException(String.format("Reservation with id %d was made before the rooms had a price, cancel it and make a new one", reservationResponseDTO.id()));
         }
         Payment payment = mapper.toPayment(paymentRequestDTO, reservationResponseDTO);
         payment.setPaymentDate(LocalDateTime.now());
