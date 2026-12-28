@@ -81,7 +81,7 @@ services:
       <<: [*client-environment, *keycloak-environment]
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8090/actuator/health/readiness"]
     depends_on:
       config-service:
         condition: service_healthy
