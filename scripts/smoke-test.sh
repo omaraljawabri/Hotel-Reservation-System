@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Percorre o fluxo completo no ambiente do Docker Compose: cadastro, login, reserva, pagamento e cancelamento.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "FALHOU: o comando da linha $LINENO retornou erro ou passou do tempo" >&2' ERR
 
 cd "$(dirname "$0")/.."
 
