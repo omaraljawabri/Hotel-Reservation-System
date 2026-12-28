@@ -44,6 +44,7 @@ public class ReservationService {
 
     @Transactional
     public ReservationResponseDTO createReservation(ReservationRequestDTO reservationRequestDTO, AuthenticatedUser user) {
+        validatePeriod(reservationRequestDTO.checkInDate(), reservationRequestDTO.checkOutDate());
         HotelResponseDTO hotelResponseDTO = validateHotel(reservationRequestDTO.hotelId());
         RoomResponseDTO roomResponseDTO = validateRoom(reservationRequestDTO.roomId());
         if (!Objects.equals(roomResponseDTO.hotelId(), hotelResponseDTO.id())){
@@ -138,6 +139,12 @@ public class ReservationService {
         return repository.findById(id)
                 .filter(reservation -> user.canAccess(reservation.getUserId()))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
+    }
+
+    private void validatePeriod(LocalDate checkInDate, LocalDate checkOutDate){
+        if (!checkOutDate.isAfter(checkInDate)){
+            throw new BusinessException("Date of check out must be after the date of check in");
+        }
     }
 
     private HotelResponseDTO validateHotel(Long hotelId){

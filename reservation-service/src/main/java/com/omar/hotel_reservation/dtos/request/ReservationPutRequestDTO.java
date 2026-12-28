@@ -14,9 +14,9 @@ public record ReservationPutRequestDTO(
         Long hotelId,
         @Schema(description = "Room id", example = "1", type = "long", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         Long roomId,
-        @Schema(description = "Reservation check in date", example = "2025-01-26T21:41:07", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        @Schema(description = "Reservation check in date", example = "2027-01-26", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         LocalDate checkInDate,
-        @Schema(description = "Reservation check out date", example = "2025-02-12T12:38:00", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        @Schema(description = "Reservation check out date", example = "2027-01-28", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         LocalDate checkOutDate,
         @Schema(description = "Reservation status", example = "PENDING", allowableValues = {"PENDING", "CANCELLED", "CONFIRMED"}, type = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         Status status

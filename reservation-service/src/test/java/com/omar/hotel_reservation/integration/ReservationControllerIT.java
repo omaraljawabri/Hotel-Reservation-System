@@ -90,6 +90,19 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         assertThat(new String(message.headers().lastHeader("__TypeId__").value())).isEqualTo("reservationKafka");
     }
 
+    @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now")
+    @CsvSource({"-1, 2", "10, 10", "10, 9"})
+    @DisplayName("createReservation returns 400 when the period is invalid")
+    void createReservation_ReturnsBadRequest_WhenPeriodIsInvalid(int checkIn, int checkOut) throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+
+        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"hotelId": 1, "roomId": 1, "checkInDate": "%s", "checkOutDate": "%s"}
+                                """.formatted(LocalDate.now().plusDays(checkIn), LocalDate.now().plusDays(checkOut))))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     @DisplayName("createReservation returns 403 when caller is a service")
     void createReservation_ReturnsForbidden_WhenCallerIsService() throws Exception {

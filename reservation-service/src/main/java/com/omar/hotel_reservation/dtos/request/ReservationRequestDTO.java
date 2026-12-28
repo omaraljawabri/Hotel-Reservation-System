@@ -1,6 +1,7 @@
 package com.omar.hotel_reservation.dtos.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
@@ -13,10 +14,11 @@ public record ReservationRequestDTO(
         @Schema(description = "Room id", example = "1", type = "long", requiredMode = Schema.RequiredMode.REQUIRED)
         Long roomId,
         @NotNull(message = "Date of check in is required")
-        @Schema(description = "Reservation check in date", example = "2025-01-26T21:41:07", type = "date", requiredMode = Schema.RequiredMode.REQUIRED)
+        @FutureOrPresent(message = "Date of check in can't be in the past")
+        @Schema(description = "Reservation check in date", example = "2027-01-26", type = "date", requiredMode = Schema.RequiredMode.REQUIRED)
         LocalDate checkInDate,
         @NotNull(message = "Date of check out is required")
-        @Schema(description = "Reservation check out date", example = "2025-02-12T12:38:00", type = "date", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Reservation check out date", example = "2027-01-28", type = "date", requiredMode = Schema.RequiredMode.REQUIRED)
         LocalDate checkOutDate
 ) {
 }
