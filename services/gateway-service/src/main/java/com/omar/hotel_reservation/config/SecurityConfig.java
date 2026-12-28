@@ -20,7 +20,6 @@ public class SecurityConfig {
             "/actuator/prometheus"
     };
 
-    // Permissions are checked by each service, which knows its own rules
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
