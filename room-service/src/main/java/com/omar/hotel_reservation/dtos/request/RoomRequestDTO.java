@@ -23,7 +23,7 @@ public record RoomRequestDTO(
         @NotNull(message = "Room type is required")
         @Schema(description = "Room type", example = "FAMILY", type = "string", allowableValues = {"SINGLE", "TWIN", "DOUBLE", "SUITE", "DELUXE", "FAMILY"}, requiredMode = Schema.RequiredMode.REQUIRED)
         RoomType type,
-        @Schema(description = "Status of the room", example = "AVAILABLE", type = "string", allowableValues = {"AVAILABLE", "OCCUPIED", "MAINTENANCE", "RESERVED"}, requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Status of the room", example = "AVAILABLE", type = "string", allowableValues = {"AVAILABLE", "MAINTENANCE"}, requiredMode = Schema.RequiredMode.REQUIRED)
         @NotNull(message = "Room status is required")
         RoomStatus status,
 

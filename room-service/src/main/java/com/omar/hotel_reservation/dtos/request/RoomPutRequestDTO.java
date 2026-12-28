@@ -22,7 +22,7 @@ public record RoomPutRequestDTO(
         Integer capacity,
         @Schema(description = "Room type", example = "FAMILY", type = "string", allowableValues = {"SINGLE", "TWIN", "DOUBLE", "SUITE", "DELUXE", "FAMILY"}, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         RoomType type,
-        @Schema(description = "Status of the room", example = "AVAILABLE", type = "string", allowableValues = {"AVAILABLE", "OCCUPIED", "MAINTENANCE", "RESERVED"}, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        @Schema(description = "Status of the room", example = "AVAILABLE", type = "string", allowableValues = {"AVAILABLE", "MAINTENANCE"}, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         RoomStatus status,
 
         @Positive(message = "Price per night must be greater than zero")

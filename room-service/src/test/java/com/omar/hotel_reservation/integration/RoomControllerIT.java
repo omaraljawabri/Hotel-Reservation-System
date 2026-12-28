@@ -98,7 +98,7 @@ class RoomControllerIT extends AbstractIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"USER"})
-    @DisplayName("updateRoom returns 403 when caller is a user")
+    @DisplayName("updateRoom returns 403 when caller is not ADMIN")
     void updateRoom_ReturnsForbidden_WhenCallerIsNotAdmin(String role) throws Exception {
         mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken(role))
                         .contentType(MediaType.APPLICATION_JSON).content("""
@@ -107,12 +107,13 @@ class RoomControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    @ParameterizedTest(name = "room {0} -> {1}")
-    @CsvSource({"1, 150.00", "2, 350.00", "3, 220.00", "4, 220.00"})
-    @DisplayName("migrations give a price to the old rooms")
-    void findRoomById_ReturnsPrice_WhenRoomIsOld(Long id, double price) throws Exception {
+    @ParameterizedTest(name = "room {0} -> {1}, {2}")
+    @CsvSource({"1, AVAILABLE, 150.00", "2, AVAILABLE, 350.00", "3, AVAILABLE, 220.00", "4, MAINTENANCE, 220.00"})
+    @DisplayName("migrations give a price to the rooms and remove the occupancy status")
+    void findRoomById_ReturnsPriceAndStatus_WhenRoomIsOld(Long id, String status, double price) throws Exception {
         mockMvc.perform(get(ROOT_URL + "/" + id).header("Authorization", bearerToken("SERVICE")))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(status))
                 .andExpect(jsonPath("$.pricePerNight").value(price))
                 .andExpect(jsonPath("$.currency").value("BRL"));
     }
