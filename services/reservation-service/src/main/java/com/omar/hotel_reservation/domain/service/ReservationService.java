@@ -132,27 +132,34 @@ public class ReservationService {
             repository.cancel(reservation.getId(), LocalDateTime.now());
             return;
         }
+        validateStatusChange(reservation, reservationPutRequestDTO.status());
+        updateStay(reservation, reservationPutRequestDTO);
+        Optional.ofNullable(reservationPutRequestDTO.status()).ifPresent(reservation::setStatus);
+        saveReservation(reservation);
+    }
+
+    private void validateStatusChange(Reservation reservation, Status status){
         if (reservation.getStatus() == Status.CANCELLED){
             throw new BusinessException(String.format("Reservation with id %d is cancelled and can't be changed", reservation.getId()));
         }
-        if (reservation.getStatus() == Status.CONFIRMED && reservationPutRequestDTO.status() == Status.PENDING){
+        if (reservation.getStatus() == Status.CONFIRMED && status == Status.PENDING){
             throw new BusinessException(String.format("Reservation with id %d is already confirmed", reservation.getId()));
         }
+    }
+
+    private void updateStay(Reservation reservation, ReservationPutRequestDTO reservationPutRequestDTO){
         LocalDate currentCheckInDate = reservation.getCheckInDate();
-        if (changeStay(reservation, reservationPutRequestDTO)){
-            validatePeriod(reservation.getCheckInDate(), reservation.getCheckOutDate());
-            if (!reservation.getCheckInDate().equals(currentCheckInDate) && reservation.getCheckInDate().isBefore(LocalDate.now())){
-                throw new BusinessException("Date of check in can't be in the past");
-            }
-            RoomResponseDTO roomResponseDTO = validateRoomOfHotel(validateHotel(reservation.getHotelId()), reservation.getRoomId());
-            if (reservation.getStatus() == Status.PENDING){
-                setTotal(reservation, roomResponseDTO);
-            }
+        if (!changeStay(reservation, reservationPutRequestDTO)){
+            return;
         }
-        if (reservationPutRequestDTO.status() != null){
-            reservation.setStatus(reservationPutRequestDTO.status());
+        validatePeriod(reservation.getCheckInDate(), reservation.getCheckOutDate());
+        if (!reservation.getCheckInDate().equals(currentCheckInDate) && reservation.getCheckInDate().isBefore(LocalDate.now())){
+            throw new BusinessException("Date of check in can't be in the past");
         }
-        saveReservation(reservation);
+        RoomResponseDTO roomResponseDTO = validateRoomOfHotel(validateHotel(reservation.getHotelId()), reservation.getRoomId());
+        if (reservation.getStatus() == Status.PENDING){
+            setTotal(reservation, roomResponseDTO);
+        }
     }
 
     private boolean changeStay(Reservation reservation, ReservationPutRequestDTO reservationPutRequestDTO){
