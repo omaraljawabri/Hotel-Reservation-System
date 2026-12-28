@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.services;
 
 import com.omar.hotel_reservation.entities.Status;
-import com.omar.hotel_reservation.kafka.PaymentKafka;
-import com.omar.hotel_reservation.kafka.PaymentRefusedProducer;
+import com.omar.hotel_reservation.messaging.payment.PaymentKafka;
+import com.omar.hotel_reservation.messaging.payment.PaymentRefusedProducer;
 import com.omar.hotel_reservation.persistence.entity.DiscardedPayment;
 import com.omar.hotel_reservation.persistence.entity.Reservation;
 import com.omar.hotel_reservation.persistence.repository.DiscardedPaymentRepository;

@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.kafka;
+package com.omar.hotel_reservation.messaging.payment;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

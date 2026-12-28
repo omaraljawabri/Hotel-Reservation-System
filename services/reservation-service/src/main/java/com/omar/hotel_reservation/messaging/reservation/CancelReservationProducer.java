@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.kafka;
+package com.omar.hotel_reservation.messaging.reservation;
 
 import com.omar.hotel_reservation.services.OutboxService;
 import lombok.RequiredArgsConstructor;
