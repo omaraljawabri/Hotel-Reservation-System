@@ -2,6 +2,8 @@ eureka:
   instance:
     prefer-ip-address: true
   client:
+    # O padrão de 30s deixa um serviço novo sem enxergar os outros logo depois de iniciar
+    registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
 spring:
