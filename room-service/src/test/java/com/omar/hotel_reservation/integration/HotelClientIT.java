@@ -10,11 +10,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
@@ -26,8 +28,12 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 
+import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class HotelClientIT extends AbstractIntegrationTest {
 
@@ -49,6 +55,9 @@ class HotelClientIT extends AbstractIntegrationTest {
 
     @Autowired
     private OAuth2AuthorizedClientService authorizedClientService;
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @DynamicPropertySource
     static void server(DynamicPropertyRegistry registry){
@@ -79,6 +88,21 @@ class HotelClientIT extends AbstractIntegrationTest {
 
         assertThat(TOKEN_REQUESTS).singleElement().asString().contains("grant_type=client_credentials");
         assertThat(AUTHORIZATIONS).containsExactly("Bearer service-token", "Bearer service-token");
+    }
+
+    @Test
+    @DisplayName("createRoom returns 503 and stops calling hotel-service when it keeps failing")
+    void createRoom_Returns503AndOpensCircuit_WhenHotelServiceFails() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(post("/api/v1/room").header("Authorization", bearerToken("ADMIN"))
+                            .contentType(MediaType.APPLICATION_JSON).content("""
+                                    {"roomNumber": 900, "hotelId": 500, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}
+                                    """))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.statusCode").value(503));
+        }
+
+        assertThat(AUTHORIZATIONS).hasSize(5);
     }
 
     @Test
