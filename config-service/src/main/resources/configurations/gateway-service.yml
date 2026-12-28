@@ -5,6 +5,9 @@ management:
   server:
     port: 8090
 spring:
+  # Leva o id do rastreamento para os logs, mesmo quando a requisição troca de thread
+  reactor:
+    context-propagation: auto
   cloud:
     gateway:
       server:
