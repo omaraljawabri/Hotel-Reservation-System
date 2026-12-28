@@ -3,14 +3,12 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  # As instâncias vêm do Eureka, então um serviço novo ou uma segunda instância aparecem sem alterar este arquivo
   - job_name: services
     metrics_path: /actuator/prometheus
     eureka_sd_configs:
       - server: http://discovery-service:8761/eureka
         refresh_interval: 15s
     relabel_configs:
-      # Quando o Actuator usa uma porta própria, como no gateway, ela vem nos metadados
       - source_labels: [__address__, __meta_eureka_app_instance_metadata_management_port]
         regex: ([^:]+)(?::\d+)?;(\d+)
         replacement: $1:$2

@@ -34,7 +34,6 @@ updates:
       prefix: chore
       include: scope
     ignore:
-      # A tag também define a versão do Java, que só muda junto com o projeto
       - dependency-name: maven
       - dependency-name: '*'
         update-types: [version-update:semver-major]
