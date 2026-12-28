@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.testcontainer;
 
 import com.omar.hotel_reservation.utils.TokenUtils;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,7 +13,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public abstract class AbstractIntegrationTest {
 
     @ServiceConnection
-    static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17.12-alpine");
+    public static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17.12-alpine");
 
     static {
         postgres.start();

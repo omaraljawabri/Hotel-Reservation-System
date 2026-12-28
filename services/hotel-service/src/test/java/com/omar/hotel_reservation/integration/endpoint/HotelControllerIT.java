@@ -1,6 +1,7 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.endpoint;
 
 import java.util.stream.LongStream;
+import com.omar.hotel_reservation.testcontainer.AbstractIntegrationTest;
 import com.omar.hotel_reservation.utils.TokenUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
