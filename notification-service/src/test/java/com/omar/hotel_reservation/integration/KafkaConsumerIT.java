@@ -59,6 +59,7 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
     @CsvSource({
             "confirm-reservation-topic, reservationKafka, CONFIRM_RESERVATION, Confirm reservation",
             "cancel-reservation-topic, reservationKafka, CANCEL_RESERVATION, Cancel reservation",
+            "expire-reservation-topic, reservationKafka, EXPIRE_RESERVATION, Reservation expired",
             "payment-confirmation-topic, paymentKafka, CONFIRM_PAYMENT, Payment confirmation",
             "payment-refund-topic, paymentKafka, REFUND_PAYMENT, Payment refund"
     })

@@ -1,6 +1,7 @@
 package com.omar.hotel_reservation.producers.reservation;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public record ReservationKafka(
         String firstName,
@@ -12,6 +13,7 @@ public record ReservationKafka(
         String state,
         String city,
         LocalDate checkInDate,
-        LocalDate checkOutDate
+        LocalDate checkOutDate,
+        LocalDateTime expiresAt
 ) {
 }

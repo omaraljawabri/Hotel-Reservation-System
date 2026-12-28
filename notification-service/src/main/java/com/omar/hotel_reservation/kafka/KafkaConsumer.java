@@ -37,6 +37,12 @@ public class KafkaConsumer {
         notifyReservation(eventId, NotificationType.CANCEL_RESERVATION, reservationKafka, "cancel-reservation", "Cancel reservation");
     }
 
+    @KafkaListener(topics = "expire-reservation-topic")
+    public void consumeExpireReservation(@Header(name = EVENT_ID, required = false) String eventId, @Payload ReservationKafka reservationKafka) throws MessagingException {
+        log.info("Consuming records from topic: expire-reservation-topic");
+        notifyReservation(eventId, NotificationType.EXPIRE_RESERVATION, reservationKafka, "expire-reservation", "Reservation expired");
+    }
+
     @KafkaListener(topics = "payment-confirmation-topic")
     public void consumePaymentConfirmation(@Header(name = EVENT_ID, required = false) String eventId, @Payload PaymentKafka paymentKafka) throws MessagingException {
         log.info("Consuming records from topic: payment-confirmation-topic");

@@ -59,6 +59,7 @@
     <div class="content">
         <p>Hello, <span th:text="${firstName} + ' ' + ${lastName}"></span>,</p>
         <p>We are pleased to inform you that your reservation has been successfully registered. To complete the process, please proceed with the payment as soon as possible.</p>
+        <p th:if="${expiresAt != null}">Your room is held until <strong th:text="${#temporals.format(expiresAt, 'yyyy-MM-dd HH:mm')}"></strong>. After that, the reservation expires if it hasn't been paid.</p>
         <div class="details">
             <h3>Reservation Details:</h3>
             <p><strong>Hotel:</strong> <span th:text="${hotelName}"></span></p>

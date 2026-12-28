@@ -32,6 +32,13 @@ public class KafkaConfig {
     }
 
     @Bean
+    public NewTopic expireReservationTopic(){
+        return TopicBuilder
+                .name("expire-reservation-topic")
+                .build();
+    }
+
+    @Bean
     public NewTopic paymentConfirmationTopic(){
         return TopicBuilder
                 .name("payment-confirmation-topic")

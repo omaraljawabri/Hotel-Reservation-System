@@ -45,6 +45,7 @@ public class EmailService {
         context.setVariable("city", reservationKafka.city());
         context.setVariable("checkInDate", reservationKafka.checkInDate());
         context.setVariable("checkOutDate", reservationKafka.checkOutDate());
+        context.setVariable("expiresAt", reservationKafka.expiresAt());
         helper.setSubject(subject);
         try {
             String htmlContent = springTemplateEngine.process(templateName, context);
