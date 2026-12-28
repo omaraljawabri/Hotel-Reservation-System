@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.persistence.specification;
 
-import com.omar.hotel_reservation.entities.Category;
-import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.persistence.entity.Hotel;
+import com.omar.hotel_reservation.shared.enums.Category;
+import com.omar.hotel_reservation.shared.enums.Status;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.ObjectUtils;
 

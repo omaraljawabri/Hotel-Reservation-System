@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.handler;
+package com.omar.hotel_reservation.shared.exception;
 
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;

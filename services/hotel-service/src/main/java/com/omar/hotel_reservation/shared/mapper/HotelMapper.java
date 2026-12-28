@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.mappers;
+package com.omar.hotel_reservation.shared.mapper;
 
 import com.omar.hotel_reservation.application.dto.request.HotelRequestDTO;
 import com.omar.hotel_reservation.persistence.entity.Hotel;

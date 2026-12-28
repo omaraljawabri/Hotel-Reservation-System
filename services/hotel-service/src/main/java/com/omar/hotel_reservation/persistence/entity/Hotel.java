@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.persistence.entity;
 
-import com.omar.hotel_reservation.entities.Category;
-import com.omar.hotel_reservation.entities.Status;
+import com.omar.hotel_reservation.shared.enums.Category;
+import com.omar.hotel_reservation.shared.enums.Status;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.entities;
+package com.omar.hotel_reservation.shared.enums;
 
 public enum Status {
     ACTIVE,
