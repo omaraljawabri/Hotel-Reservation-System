@@ -144,6 +144,13 @@ services:
     ports:
       - "127.0.0.1:1080:1080"
       - "127.0.0.1:1025:1025"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:1080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
+      start_interval: 2s
 
 volumes:
   postgres-data-keycloak:
