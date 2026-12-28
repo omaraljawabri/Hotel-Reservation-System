@@ -31,6 +31,9 @@ spring:
     password: ${spring.datasource.password}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: reservation-service
+      auto-offset-reset: earliest
     producer:
       # Com o Kafka fora do ar, desiste logo e tenta de novo na próxima leitura da outbox
       properties:

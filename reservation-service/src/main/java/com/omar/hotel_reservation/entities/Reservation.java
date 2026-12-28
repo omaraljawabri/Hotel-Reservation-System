@@ -49,4 +49,6 @@ public class Reservation {
     private BigDecimal totalAmount;
 
     private String currency;
+
+    private Long paymentId;
 }
