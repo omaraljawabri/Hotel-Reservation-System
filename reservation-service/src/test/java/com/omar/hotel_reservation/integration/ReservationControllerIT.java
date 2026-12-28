@@ -19,8 +19,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
@@ -41,6 +44,8 @@ import java.util.concurrent.Future;
 import static com.omar.hotel_reservation.utils.TokenUtils.USER_ID;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -192,6 +197,21 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                                 """.formatted(LocalDate.now().plusDays(10), LocalDate.now().plusDays(12))))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.statusCode").value(503));
+    }
+
+    @Test
+    @DisplayName("createReservation returns 404 when the room no longer exists")
+    void createReservation_Returns404_WhenRoomNoLongerExists() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.NOT_FOUND,
+                "Not Found", HttpHeaders.EMPTY, new byte[0], null))).when(roomClient).updateRoom(any());
+
+        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"hotelId": 1, "roomId": 1, "checkInDate": "%s", "checkOutDate": "%s"}
+                                """.formatted(LocalDate.now().plusDays(10), LocalDate.now().plusDays(12))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.statusCode").value(404));
     }
 
     private List<Integer> performAtTheSameTime(Callable<Integer> request) throws Exception {
