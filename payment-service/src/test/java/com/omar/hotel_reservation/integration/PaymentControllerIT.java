@@ -20,10 +20,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -147,6 +149,19 @@ class PaymentControllerIT extends AbstractIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"paymentId": %d, "reservationId": %d}
                         """.formatted(id, RESERVATION_ID))).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("reservationPayment returns 503 when reservation-service is unavailable")
+    void reservationPayment_Returns503_WhenReservationServiceIsUnavailable() throws Exception {
+        when(reservationClient.findReservationById(RESERVATION_ID)).thenThrow(new NoFallbackAvailableException("No fallback available", new IOException()));
+
+        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                """.formatted(RESERVATION_ID)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.statusCode").value(503));
     }
 
     private List<Integer> performAtTheSameTime(Callable<Integer> request) throws Exception {
