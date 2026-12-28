@@ -147,6 +147,15 @@ class HotelClientIT extends AbstractIntegrationTest {
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(1500));
     }
 
+    @Test
+    @DisplayName("a new token is requested after the current one is refused")
+    void findHotelById_RequestsNewToken_WhenTokenIsRefused() {
+        assertThatExceptionOfType(NoFallbackAvailableException.class).isThrownBy(() -> hotelClient.findHotelById(401L));
+
+        assertThat(hotelClient.findHotelById(1L)).isPresent();
+        assertThat(TOKEN_REQUESTS).hasSize(2);
+    }
+
     private static HttpServer startServer(){
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -165,7 +174,7 @@ class HotelClientIT extends AbstractIntegrationTest {
                 if (id.equals(String.valueOf(SLOW_HOTEL))) {
                     sleep();
                 }
-                int status = Map.of("1", 200, "400", 400, "503", 503).getOrDefault(id, 404);
+                int status = Map.of("1", 200, "400", 400, "401", 401, "503", 503).getOrDefault(id, 404);
                 respond(exchange, status, status == 200 ? """
                         {"id": 1, "name": "Hotel", "status": "ACTIVE", "category": "FIVE_STAR"}
                         """ : "{}");
