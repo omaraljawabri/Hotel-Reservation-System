@@ -19,6 +19,7 @@ public record ReservationGetResponseDTO(
         Status status,
         BigDecimal totalAmount,
         String currency,
+        LocalDateTime expiresAt,
         GuestResponseDTO guest
 ) {
 }

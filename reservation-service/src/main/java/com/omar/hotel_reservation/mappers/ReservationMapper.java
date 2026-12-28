@@ -3,11 +3,13 @@ package com.omar.hotel_reservation.mappers;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Reservation;
+import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.ReservationKafka;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Service
 public class ReservationMapper {
@@ -37,6 +39,7 @@ public class ReservationMapper {
                 reservation.getStatus(),
                 reservation.getTotalAmount(),
                 reservation.getCurrency(),
+                getExpiresAt(reservation),
                 toGuestResponse(reservation),
                 hotelResponseDTO,
                 roomResponseDTO
@@ -56,6 +59,7 @@ public class ReservationMapper {
                 reservation.getStatus(),
                 reservation.getTotalAmount(),
                 reservation.getCurrency(),
+                getExpiresAt(reservation),
                 hotelResponseDTO,
                 roomResponseDTO
         );
@@ -74,6 +78,7 @@ public class ReservationMapper {
                 reservation.getStatus(),
                 reservation.getTotalAmount(),
                 reservation.getCurrency(),
+                getExpiresAt(reservation),
                 toGuestResponse(reservation)
         );
     }
@@ -103,8 +108,14 @@ public class ReservationMapper {
                 hotelResponseDTO.state(),
                 hotelResponseDTO.city(),
                 reservation.getCheckInDate(),
-                reservation.getCheckOutDate()
+                reservation.getCheckOutDate(),
+                getExpiresAt(reservation)
         );
+    }
+
+    // The deadline only makes sense while the payment is expected
+    private LocalDateTime getExpiresAt(Reservation reservation){
+        return reservation.getStatus() == Status.PENDING ? reservation.getExpiresAt() : null;
     }
 
     private GuestResponseDTO toGuestResponse(Reservation reservation){

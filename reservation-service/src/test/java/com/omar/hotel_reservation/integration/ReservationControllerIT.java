@@ -7,6 +7,7 @@ import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.repositories.ReservationRepository;
+import com.omar.hotel_reservation.services.ReservationExpirationService;
 import com.omar.hotel_reservation.utils.*;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -68,6 +69,9 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @Autowired
     private ReservationRepository repository;
 
+    @Autowired
+    private ReservationExpirationService expirationService;
+
     @MockitoBean
     private HotelClient hotelClient;
 
@@ -89,7 +93,8 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.userId").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.guest.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.totalAmount").value(351.00))
-                .andExpect(jsonPath("$.currency").value("BRL"));
+                .andExpect(jsonPath("$.currency").value("BRL"))
+                .andExpect(jsonPath("$.expiresAt").isNotEmpty());
 
         ConsumerRecord<String, String> message = consume("confirm-reservation-topic");
         assertThat(message.value()).contains("ana@example.com", "\"checkInDate\":\"" + checkIn + "\"");
@@ -353,6 +358,27 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("reservation that wasn't paid in time expires and the others are kept, even if one of them fails")
+    void expireReservations_CancelsReservation_WhenItWasNotPaidInTime() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Reservation failing = saveWithDeadline(Status.PENDING, -2);
+        Reservation expired = saveWithDeadline(Status.PENDING, -1);
+        Reservation paid = saveWithDeadline(Status.CONFIRMED, -1);
+        Reservation pending = saveWithDeadline(Status.PENDING, 10);
+        when(roomClient.findRoomById(failing.getRoomId())).thenThrow(new NoFallbackAvailableException("No fallback available", new IOException()));
+
+        expirationService.expireReservations();
+
+        assertThat(findStatus(failing)).isEqualTo(Status.PENDING);
+        assertThat(findStatus(expired)).isEqualTo(Status.CANCELLED);
+        assertThat(findStatus(paid)).isEqualTo(Status.CONFIRMED);
+        assertThat(findStatus(pending)).isEqualTo(Status.PENDING);
+        assertThat(consume("expire-reservation-topic").value()).contains("\"reservationId\":" + expired.getId());
+        assertThat(reserve(expired.getRoomId(), expired.getCheckInDate(), expired.getCheckOutDate())).isEqualTo(201);
+        repository.deleteById(failing.getId());
+    }
+
+    @Test
     @DisplayName("cancelReservation releases the period for another reservation")
     void cancelReservation_ReleasesPeriod_WhenReservationIsCancelled() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
@@ -412,6 +438,16 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     private int update(String json) throws Exception {
         return mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken("ADMIN"))
                 .contentType(MediaType.APPLICATION_JSON).content(json)).andReturn().getResponse().getStatus();
+    }
+
+    private Reservation saveWithDeadline(Status status, int minutesFromNow){
+        Reservation reservation = createReservation(status);
+        reservation.setExpiresAt(LocalDateTime.now().plusMinutes(minutesFromNow));
+        return repository.save(reservation);
+    }
+
+    private Status findStatus(Reservation reservation){
+        return repository.findById(reservation.getId()).orElseThrow().getStatus();
     }
 
     private int reserve(Long roomId, LocalDate checkIn, LocalDate checkOut) throws Exception {

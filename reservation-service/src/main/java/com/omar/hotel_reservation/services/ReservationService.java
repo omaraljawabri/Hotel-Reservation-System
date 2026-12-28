@@ -12,18 +12,21 @@ import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.CancelReservationProducer;
 import com.omar.hotel_reservation.kafka.ConfirmReservationProducer;
+import com.omar.hotel_reservation.kafka.ExpireReservationProducer;
 import com.omar.hotel_reservation.mappers.ReservationMapper;
 import com.omar.hotel_reservation.repositories.ReservationRepository;
 import com.omar.hotel_reservation.utils.HotelStatus;
 import com.omar.hotel_reservation.utils.RoomStatus;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -45,6 +48,10 @@ public class ReservationService {
     private final ReservationMapper mapper;
     private final ConfirmReservationProducer confirmReservationProducer;
     private final CancelReservationProducer cancelReservationProducer;
+    private final ExpireReservationProducer expireReservationProducer;
+
+    @Value("${hotel-reservation.reservation.expiration}")
+    private Duration expiration;
 
     @Transactional
     public ReservationResponseDTO createReservation(ReservationRequestDTO reservationRequestDTO, AuthenticatedUser user) {
@@ -54,6 +61,7 @@ public class ReservationService {
         Reservation reservation = mapper.toReservation(reservationRequestDTO, user);
         reservation.setStatus(Status.PENDING);
         reservation.setBookingDate(LocalDateTime.now());
+        reservation.setExpiresAt(reservation.getBookingDate().plus(expiration));
         setTotal(reservation, roomResponseDTO);
         Reservation reservationSaved = saveReservation(reservation);
         confirmReservationProducer.sendConfirmReservationTopic(mapper.toReservationKafka(reservationSaved, hotelResponseDTO, roomResponseDTO));
@@ -95,6 +103,16 @@ public class ReservationService {
         HotelResponseDTO hotelResponseDTO = validateHotel(reservation.getHotelId());
         RoomResponseDTO roomResponseDTO = validateRoom(reservation.getRoomId());
         cancelReservationProducer.sendCancelReservationTopic(mapper.toReservationKafka(reservation, hotelResponseDTO, roomResponseDTO));
+    }
+
+    @Transactional
+    public void expireReservation(Long id) {
+        if (repository.expire(id, LocalDateTime.now()) == 0){
+            return;
+        }
+        Reservation reservation = repository.findById(id).orElseThrow();
+        expireReservationProducer.sendExpireReservationTopic(mapper.toReservationKafka(reservation,
+                validateHotel(reservation.getHotelId()), validateRoom(reservation.getRoomId())));
     }
 
     public ReservationGetResponseDTO findById(Long id, AuthenticatedUser user) {

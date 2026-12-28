@@ -18,6 +18,7 @@ public record ReservationResponseDTO(
         Status status,
         BigDecimal totalAmount,
         String currency,
+        LocalDateTime expiresAt,
         GuestResponseDTO guest,
         HotelResponseDTO hotel,
         RoomResponseDTO room

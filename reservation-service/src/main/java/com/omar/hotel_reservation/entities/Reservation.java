@@ -51,4 +51,6 @@ public class Reservation {
     private String currency;
 
     private Long paymentId;
+
+    private LocalDateTime expiresAt;
 }

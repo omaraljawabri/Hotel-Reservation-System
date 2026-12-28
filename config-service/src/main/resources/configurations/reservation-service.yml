@@ -29,6 +29,10 @@ spring:
     baseline-version: 0
     user: ${spring.datasource.username}
     password: ${spring.datasource.password}
+  task:
+    scheduling:
+      pool:
+        size: 2
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -46,5 +50,9 @@ springdoc:
   swagger-ui:
     enabled: true
 hotel-reservation:
+  reservation:
+    # Prazo para pagar antes de o quarto voltar a ficar disponível
+    expiration: ${RESERVATION_EXPIRATION:30m}
+    expiration-interval: 30s
   outbox:
     interval: 500ms
