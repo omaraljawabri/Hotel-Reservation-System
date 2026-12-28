@@ -1,5 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
+import com.jayway.jsonpath.JsonPath;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.ReservationClient;
 import com.omar.hotel_reservation.clients.RoomClient;
@@ -87,7 +88,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     void reservationPayment_PublishesTopic_WhenReservationIsPending() throws Exception {
         mockClients(ReservationStatus.PENDING);
 
-        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+        String response = mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"reservationId": %d, "amount": 0.01, "currency": "USD", "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
@@ -95,11 +96,12 @@ class PaymentControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.amount").value(351.00))
                 .andExpect(jsonPath("$.currency").value("BRL"))
-                .andExpect(jsonPath("$.status").value("COMPLETED"));
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andReturn().getResponse().getContentAsString();
 
-        ConsumerRecord<String, String> message = consume("payment-confirmation-topic");
+        ConsumerRecord<String, String> message = consume("payment-confirmation-topic", "\"paymentId\":" + JsonPath.read(response, "$.id") + ",");
         assertThat(message.value()).contains("ana@example.com", "CREDIT_CARD");
-        assertThat(message.value()).contains("\"reservationId\":" + RESERVATION_ID, "\"paymentId\":");
+        assertThat(message.value()).contains("\"reservationId\":" + RESERVATION_ID);
         assertThat(message.key()).isEqualTo(RESERVATION_ID.toString());
         assertThat(UUID.fromString(new String(message.headers().lastHeader("eventId").value()))).isNotNull();
     }
@@ -226,8 +228,24 @@ class PaymentControllerIT extends AbstractIntegrationTest {
         });
     }
 
-    private ConsumerRecord<String, String> consume(String topic){
-        return consumeAll(topic).getFirst();
+    // The topics are shared by the tests, so each one looks for its own event
+    private ConsumerRecord<String, String> consume(String topic, String content){
+        Map<String, Object> properties = Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
+                ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(properties, new StringDeserializer(), new StringDeserializer())) {
+            consumer.subscribe(List.of(topic));
+            LocalDateTime deadline = LocalDateTime.now().plusSeconds(20);
+            while (LocalDateTime.now().isBefore(deadline)) {
+                for (ConsumerRecord<String, String> message : consumer.poll(Duration.ofSeconds(1))) {
+                    if (message.value().contains(content)) {
+                        return message;
+                    }
+                }
+            }
+        }
+        throw new AssertionError("No message with " + content + " in " + topic);
     }
 
     private List<ConsumerRecord<String, String>> consumeAll(String topic){

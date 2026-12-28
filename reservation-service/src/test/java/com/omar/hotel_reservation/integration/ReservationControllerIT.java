@@ -1,5 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
+import com.jayway.jsonpath.JsonPath;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
@@ -11,7 +12,6 @@ import com.omar.hotel_reservation.services.ReservationExpirationService;
 import com.omar.hotel_reservation.utils.*;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.DisplayName;
@@ -84,7 +84,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
         LocalDate checkIn = LocalDate.now().plusDays(10);
 
-        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+        String response = mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"hotelId": 1, "roomId": 1, "checkInDate": "%s", "checkOutDate": "%s"}
                                 """.formatted(checkIn, checkIn.plusDays(2))))
@@ -94,9 +94,11 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.guest.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.totalAmount").value(351.00))
                 .andExpect(jsonPath("$.currency").value("BRL"))
-                .andExpect(jsonPath("$.expiresAt").isNotEmpty());
+                .andExpect(jsonPath("$.expiresAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
 
-        ConsumerRecord<String, String> message = consume("confirm-reservation-topic");
+        Integer id = JsonPath.read(response, "$.id");
+        ConsumerRecord<String, String> message = consume("confirm-reservation-topic", "\"reservationId\":" + id + ",");
         assertThat(message.value()).contains("ana@example.com", "\"checkInDate\":\"" + checkIn + "\"");
         assertThat(UUID.fromString(new String(message.headers().lastHeader("eventId").value()))).isNotNull();
     }
@@ -362,7 +364,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         assertThat(findStatus(expired)).isEqualTo(Status.CANCELLED);
         assertThat(findStatus(paid)).isEqualTo(Status.CONFIRMED);
         assertThat(findStatus(pending)).isEqualTo(Status.PENDING);
-        assertThat(consume("expire-reservation-topic").value()).contains("\"reservationId\":" + expired.getId());
+        assertThat(consume("expire-reservation-topic", "\"reservationId\":" + expired.getId() + ",").key()).isEqualTo(expired.getId().toString());
         assertThat(reserve(expired.getRoomId(), expired.getCheckInDate(), expired.getCheckOutDate())).isEqualTo(201);
         repository.deleteById(failing.getId());
     }
@@ -453,16 +455,23 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .bookingDate(LocalDateTime.now()).status(status).totalAmount(PRICE.multiply(BigDecimal.TWO)).currency("BRL").build();
     }
 
-    private ConsumerRecord<String, String> consume(String topic){
+    // The topics are shared by the tests, so each one looks for its own event
+    private ConsumerRecord<String, String> consume(String topic, String content){
         Map<String, Object> properties = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(properties, new StringDeserializer(), new StringDeserializer())) {
             consumer.subscribe(List.of(topic));
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(15));
-            assertThat(records.count()).isPositive();
-            return records.iterator().next();
+            LocalDateTime deadline = LocalDateTime.now().plusSeconds(20);
+            while (LocalDateTime.now().isBefore(deadline)) {
+                for (ConsumerRecord<String, String> message : consumer.poll(Duration.ofSeconds(1))) {
+                    if (message.value().contains(content)) {
+                        return message;
+                    }
+                }
+            }
         }
+        throw new AssertionError("No message with " + content + " in " + topic);
     }
 }
