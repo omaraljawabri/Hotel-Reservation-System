@@ -2,6 +2,7 @@ package com.omar.hotel_reservation.dtos.response;
 
 import com.omar.hotel_reservation.entities.Status;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -15,6 +16,8 @@ public record ReservationResponseDTO(
         LocalDate checkOutDate,
         LocalDateTime bookingDate,
         Status status,
+        BigDecimal totalAmount,
+        String currency,
         GuestResponseDTO guest,
         HotelResponseDTO hotel,
         RoomResponseDTO room

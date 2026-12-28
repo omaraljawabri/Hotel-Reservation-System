@@ -24,8 +24,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -56,6 +58,7 @@ public class ReservationService {
         Reservation reservation = mapper.toReservation(reservationRequestDTO, user);
         reservation.setStatus(Status.PENDING);
         reservation.setBookingDate(LocalDateTime.now());
+        setTotal(reservation, roomResponseDTO);
         confirmReservationProducer.sendConfirmReservationTopic(new ReservationKafka(
                 reservation.getGuestFirstName(),
                 reservation.getGuestLastName(),
@@ -139,6 +142,13 @@ public class ReservationService {
         return repository.findById(id)
                 .filter(reservation -> user.canAccess(reservation.getUserId()))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", id)));
+    }
+
+    // Kept in the reservation, so a new price for the room doesn't change what was agreed with the guest
+    private void setTotal(Reservation reservation, RoomResponseDTO roomResponseDTO){
+        long nights = ChronoUnit.DAYS.between(reservation.getCheckInDate(), reservation.getCheckOutDate());
+        reservation.setTotalAmount(roomResponseDTO.pricePerNight().multiply(BigDecimal.valueOf(nights)));
+        reservation.setCurrency(roomResponseDTO.currency());
     }
 
     private void validatePeriod(LocalDate checkInDate, LocalDate checkOutDate){

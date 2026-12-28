@@ -32,6 +32,8 @@ public class ReservationMapper {
                 reservation.getCheckOutDate(),
                 reservation.getBookingDate(),
                 reservation.getStatus(),
+                reservation.getTotalAmount(),
+                reservation.getCurrency(),
                 toGuestResponse(reservation),
                 hotelResponseDTO,
                 roomResponseDTO
@@ -49,6 +51,8 @@ public class ReservationMapper {
                 reservation.getCheckOutDate(),
                 reservation.getBookingDate(),
                 reservation.getStatus(),
+                reservation.getTotalAmount(),
+                reservation.getCurrency(),
                 hotelResponseDTO,
                 roomResponseDTO
         );
@@ -65,6 +69,8 @@ public class ReservationMapper {
                 reservation.getBookingDate(),
                 reservation.getCancellationDate(),
                 reservation.getStatus(),
+                reservation.getTotalAmount(),
+                reservation.getCurrency(),
                 toGuestResponse(reservation)
         );
     }

@@ -27,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -162,7 +163,7 @@ class ReservationServiceTest {
 
     private void mockRoom(Long hotelId, RoomStatus status){
         when(roomClient.findRoomById(1L)).thenReturn(Optional.of(
-                new RoomResponseDTO(1L, 101, hotelId, 2, RoomType.DOUBLE, status)));
+                new RoomResponseDTO(1L, 101, hotelId, 2, RoomType.DOUBLE, status, new BigDecimal("175.50"), "BRL")));
     }
 
     private ReservationRequestDTO createRequest(){

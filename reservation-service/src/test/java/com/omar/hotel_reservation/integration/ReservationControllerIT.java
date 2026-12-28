@@ -27,6 +27,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -58,6 +59,8 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     private static final HotelResponseDTO HOTEL = new HotelResponseDTO(1L, "Hotel", null, null,
             "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR);
 
+    private static final BigDecimal PRICE = new BigDecimal("175.50");
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -83,7 +86,9 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.userId").value(USER_ID.toString()))
-                .andExpect(jsonPath("$.guest.email").value("ana@example.com"));
+                .andExpect(jsonPath("$.guest.email").value("ana@example.com"))
+                .andExpect(jsonPath("$.totalAmount").value(351.00))
+                .andExpect(jsonPath("$.currency").value("BRL"));
 
         ConsumerRecord<String, String> message = consume("confirm-reservation-topic");
         assertThat(message.value()).contains("ana@example.com", "\"checkInDate\":\"" + checkIn + "\"");
@@ -174,7 +179,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     void findReservationByUserId_ReturnsMigratedReservations_WhenUserIsAdmin() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
         when(hotelClient.findHotelById(anyLong())).thenReturn(Optional.of(HOTEL));
-        when(roomClient.findRoomById(anyLong())).thenReturn(Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE)));
+        when(roomClient.findRoomById(anyLong())).thenReturn(Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE, PRICE, "BRL")));
         UUID migratedUserId = repository.findById(1L).orElseThrow().getUserId();
 
         mockMvc.perform(get(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("ADMIN")))
@@ -245,7 +250,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(HOTEL));
         when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {
             Thread.sleep(200);
-            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, status));
+            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, status, PRICE, "BRL"));
         });
     }
 
