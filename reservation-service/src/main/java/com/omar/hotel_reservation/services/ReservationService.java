@@ -136,6 +136,9 @@ public class ReservationService {
         if (reservation.getStatus() == Status.CANCELLED){
             throw new BusinessException(String.format("Reservation with id %d is cancelled and can't be changed", reservation.getId()));
         }
+        if (reservation.getStatus() == Status.CONFIRMED && reservationPutRequestDTO.status() == Status.PENDING){
+            throw new BusinessException(String.format("Reservation with id %d is already confirmed", reservation.getId()));
+        }
         LocalDate currentCheckInDate = reservation.getCheckInDate();
         if (changeStay(reservation, reservationPutRequestDTO)){
             validatePeriod(reservation.getCheckInDate(), reservation.getCheckOutDate());

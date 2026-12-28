@@ -222,6 +222,15 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("updateReservation doesn't bring a confirmed reservation back to pending")
+    void updateReservation_ReturnsBadRequest_WhenReservationIsConfirmed() throws Exception {
+        Long id = repository.save(createReservation(Status.CONFIRMED)).getId();
+
+        assertThat(update("{\"id\": %d, \"status\": \"PENDING\"}".formatted(id))).isEqualTo(400);
+        assertThat(repository.findById(id).orElseThrow().getStatus()).isEqualTo(Status.CONFIRMED);
+    }
+
+    @Test
     @DisplayName("me returns only the reservations of the authenticated user")
     void findMyReservations_ReturnsOwnReservations_WhenUserIsAuthenticated() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
