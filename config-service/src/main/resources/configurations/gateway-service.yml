@@ -5,6 +5,9 @@ spring:
     gateway:
       server:
         webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 30s
           routes:
             - id: hotel-service
               uri: lb:http://HOTEL-SERVICE
@@ -22,6 +25,30 @@ spring:
               uri: lb:http://ROOM-SERVICE
               predicates:
                 - Path=/api/v1/room/**
+            - id: hotel-service-docs
+              uri: lb:http://HOTEL-SERVICE
+              predicates:
+                - Path=/v3/api-docs/hotel-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: payment-service-docs
+              uri: lb:http://PAYMENT-SERVICE
+              predicates:
+                - Path=/v3/api-docs/payment-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: reservation-service-docs
+              uri: lb:http://RESERVATION-SERVICE
+              predicates:
+                - Path=/v3/api-docs/reservation-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: room-service-docs
+              uri: lb:http://ROOM-SERVICE
+              predicates:
+                - Path=/v3/api-docs/room-service
+              filters:
+                - SetPath=/v3/api-docs
 springdoc:
   api-docs:
     enabled: true
@@ -31,11 +58,11 @@ springdoc:
       client-id: hotel-reservation-swagger
       use-pkce-with-authorization-code-grant: true
     urls:
-      - url: http://localhost:8010/v3/api-docs
+      - url: /v3/api-docs/hotel-service
         name: hotel-service
-      - url: http://localhost:8040/v3/api-docs
+      - url: /v3/api-docs/payment-service
         name: payment-service
-      - url: http://localhost:8030/v3/api-docs
+      - url: /v3/api-docs/reservation-service
         name: reservation-service
-      - url: http://localhost:8020/v3/api-docs
+      - url: /v3/api-docs/room-service
         name: room-service

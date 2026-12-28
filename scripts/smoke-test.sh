@@ -182,6 +182,19 @@ wait_for_route 200 GET /room/1 "$USER_TOKEN"
 wait_for_route 200 GET /reservation/me "$USER_TOKEN"
 wait_for_route 404 POST /payment/refund "$USER_TOKEN" '{"paymentId": 0, "reservationId": 0}'
 
+step "Aguardando as chamadas entre os serviços"
+wait_for_route 404 POST /reservation "$USER_TOKEN" "$(jq -n --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
+    '{hotelId: 1, roomId: 0, checkInDate: $in, checkOutDate: $out}')"
+wait_for_route 404 POST /payment "$USER_TOKEN" \
+    '{"reservationId": 0, "amount": 1.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}'
+
+step "Conferindo a documentação"
+for service in hotel payment reservation room; do
+    curl -fs --max-time 10 "http://localhost:8080/v3/api-docs/$service-service" \
+        | jq -e --arg path "/api/v1/$service" '.servers[0].url == "/" and any(.paths | keys[]; startswith($path))' > /dev/null \
+        || fail "a documentação do $service-service não está disponível no gateway"
+done
+
 step "Conferindo as permissões"
 request 401 GET /hotel/1
 request 403 POST /hotel "$USER_TOKEN" '{}'
@@ -195,7 +208,7 @@ ADMIN_TOKEN="$(login "$ADMIN_EMAIL" "$ADMIN_PASSWORD")"
 request 201 POST /hotel "$ADMIN_TOKEN" \
     '{"name": "Smoke Hotel", "country": "Brasil", "state": "GO", "city": "Goiânia", "status": "ACTIVE"}'
 HOTEL_ID="$(jq -r .id <<< "$BODY")"
-request 404 POST /room "$ADMIN_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
+wait_for_route 404 POST /room "$ADMIN_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
 PAID_ROOM="$(create_room 101)"
 CANCELLED_ROOM="$(create_room 102)"
 

@@ -12,11 +12,6 @@ spring:
         provider:
           keycloak:
             token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8081/realms/hotel-reservation/protocol/openid-connect/token}
-  cloud:
-    openfeign:
-      oauth2:
-        enabled: true
-        client-registration-id: keycloak
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5436}/payment-db

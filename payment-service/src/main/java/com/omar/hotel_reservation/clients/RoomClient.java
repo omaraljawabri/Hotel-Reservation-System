@@ -2,21 +2,20 @@ package com.omar.hotel_reservation.clients;
 
 import com.omar.hotel_reservation.dtos.request.RoomRequestDTO;
 import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PutExchange;
 
 import java.util.Optional;
 
-@FeignClient(
-        name = "room-service",
-        url = "${hotel-reservation.gateway.url}/api/v1/room",
-        dismiss404 = true
-)
+@HttpExchange("/api/v1/room")
 public interface RoomClient {
 
-    @GetMapping("/{id}")
+    @GetExchange("/{id}")
     Optional<RoomResponseDTO> findRoomById(@PathVariable("id") Long id);
 
-    @PutMapping
+    @PutExchange
     void updateRoom(@RequestBody RoomRequestDTO roomRequestDTO);
 }
