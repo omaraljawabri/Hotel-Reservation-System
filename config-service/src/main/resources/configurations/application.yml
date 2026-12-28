@@ -8,6 +8,13 @@ spring:
   cloud:
     config:
       override-system-properties: false
+    circuitbreaker:
+      resilience4j:
+        disable-thread-pool: true
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
   jackson:
     datatype:
       enum:
@@ -23,6 +30,18 @@ spring:
           authorities-claim-expressions:
             - "[realm_access][roles]"
           authority-prefix: ROLE_
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException
 hotel-reservation:
   gateway:
     url: ${GATEWAY_URL:http://localhost:8080}
