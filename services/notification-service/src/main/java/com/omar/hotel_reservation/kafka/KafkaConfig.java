@@ -55,14 +55,11 @@ public class KafkaConfig {
                 .build();
     }
 
-    // The JSON is read as the type of the listener's parameter
     @Bean
     public RecordMessageConverter messageConverter(JsonMapper jsonMapper){
         return new StringJacksonJsonMessageConverter(jsonMapper);
     }
 
-    // Waits longer after each failure and only gives up after an hour, sending the message to the "-dlt" topic.
-    // A message that can't be read or an email that will never be accepted goes there right away
     @Bean
     public DefaultErrorHandler errorHandler(KafkaOperations<?, ?> kafkaOperations){
         ExponentialBackOff backOff = new ExponentialBackOff(Duration.ofSeconds(1).toMillis(), 2);

@@ -55,7 +55,6 @@ public class KafkaConsumer {
         notifyPayment(eventId, NotificationType.REFUND_PAYMENT, paymentKafka, "payment-refund", "Payment refund");
     }
 
-    // Saved after the email is sent, so a failure makes the event be consumed again instead of losing the email
     private void notifyReservation(String eventId, NotificationType type, ReservationKafka reservationKafka, String templateName, String subject) throws MessagingException {
         if (notificationService.isAlreadySent(eventId)) {
             log.info("Event {} was already notified", eventId);
