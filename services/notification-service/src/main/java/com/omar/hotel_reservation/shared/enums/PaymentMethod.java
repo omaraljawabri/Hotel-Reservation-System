@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.producers.payment;
+package com.omar.hotel_reservation.shared.enums;
 
 public enum PaymentMethod {
     CREDIT_CARD,

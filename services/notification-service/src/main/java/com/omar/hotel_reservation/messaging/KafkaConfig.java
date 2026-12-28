@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.messaging;
 
-import com.omar.hotel_reservation.exceptions.EmailRejectedException;
+import com.omar.hotel_reservation.shared.exception.EmailRejectedException;
 import jakarta.mail.MessagingException;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;

@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.persistence.entity;
 
-import com.omar.hotel_reservation.entities.NotificationType;
 import com.omar.hotel_reservation.messaging.payment.PaymentKafka;
 import com.omar.hotel_reservation.messaging.reservation.ReservationKafka;
+import com.omar.hotel_reservation.shared.enums.NotificationType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
