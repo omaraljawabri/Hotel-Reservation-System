@@ -151,6 +151,15 @@ assert_reservation() {
     assert_field .status "$2" "status da reserva $1"
 }
 
+# wait_for_reservation RESERVA STATUS: o pagamento e o reembolso chegam à reserva por eventos
+wait_for_reservation() {
+    local deadline=$((SECONDS + 30))
+    until request 200 GET "/reservation/$1" "$USER_TOKEN" && [ "$(jq -r .status <<< "$BODY")" = "$2" ]; do
+        [ "$SECONDS" -lt "$deadline" ] || fail "a reserva $1 não ficou $2 em 30s: $BODY"
+        sleep 1
+    done
+}
+
 # assert_available QUARTO true|false: o hotel pode ter outros quartos, vindos dos dados de exemplo
 assert_available() {
     request 200 GET "/reservation/available-rooms?hotelId=$HOTEL_ID&checkInDate=$CHECK_IN&checkOutDate=$CHECK_OUT" "$USER_TOKEN"
@@ -226,7 +235,8 @@ request 400 POST /reservation "$USER_TOKEN" "$(jq -n --argjson hotel "$HOTEL_ID"
 request 200 POST /payment "$USER_TOKEN" "$(jq -n --argjson reservation "$PAID_RESERVATION" \
     '{reservationId: $reservation, paymentMethod: "CREDIT_CARD"}')"
 assert_field .amount "$TOTAL" "valor pago"
-assert_reservation "$PAID_RESERVATION" CONFIRMED
+PAYMENT="$(jq -r .id <<< "$BODY")"
+wait_for_reservation "$PAID_RESERVATION" CONFIRMED
 
 step "Reservando e cancelando"
 CANCELLED_RESERVATION="$(create_reservation "$CANCELLED_ROOM")"
@@ -236,8 +246,14 @@ request 400 POST "/reservation/cancel/$CANCELLED_RESERVATION" "$USER_TOKEN"
 assert_reservation "$CANCELLED_RESERVATION" CANCELLED
 assert_available "$CANCELLED_ROOM" true
 
+step "Reembolsando"
+request 200 POST /payment/refund "$USER_TOKEN" "$(jq -n --argjson payment "$PAYMENT" --argjson reservation "$PAID_RESERVATION" \
+    '{paymentId: $payment, reservationId: $reservation}')"
+wait_for_reservation "$PAID_RESERVATION" CANCELLED
+assert_available "$PAID_ROOM" true
+
 step "Conferindo os e-mails"
-for subject in "Confirm reservation" "Payment confirmation" "Cancel reservation"; do
+for subject in "Confirm reservation" "Payment confirmation" "Payment refund" "Cancel reservation"; do
     find_email "$subject" > /dev/null
 done
 
