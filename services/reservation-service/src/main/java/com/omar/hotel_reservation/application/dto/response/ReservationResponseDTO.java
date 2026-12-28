@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.dtos.response;
+package com.omar.hotel_reservation.application.dto.response;
 
 import com.omar.hotel_reservation.entities.Status;
 
@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public record UserReservationResponseDTO(
+public record ReservationResponseDTO(
         Long id,
         Long hotelId,
         Long roomId,
@@ -19,6 +19,7 @@ public record UserReservationResponseDTO(
         BigDecimal totalAmount,
         String currency,
         LocalDateTime expiresAt,
+        GuestResponseDTO guest,
         HotelResponseDTO hotel,
         RoomResponseDTO room
 ) {

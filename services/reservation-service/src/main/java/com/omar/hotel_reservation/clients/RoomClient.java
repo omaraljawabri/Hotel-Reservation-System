@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.clients;
 
-import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
+import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;

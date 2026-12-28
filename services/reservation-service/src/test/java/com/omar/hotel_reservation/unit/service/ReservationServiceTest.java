@@ -2,12 +2,12 @@ package com.omar.hotel_reservation.unit.service;
 
 import java.util.List;
 import java.util.stream.LongStream;
+import com.omar.hotel_reservation.application.dto.request.ReservationRequestDTO;
+import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
+import com.omar.hotel_reservation.application.dto.response.ReservationResponseDTO;
+import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
-import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
-import com.omar.hotel_reservation.dtos.response.ReservationResponseDTO;
-import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.exceptions.BusinessException;

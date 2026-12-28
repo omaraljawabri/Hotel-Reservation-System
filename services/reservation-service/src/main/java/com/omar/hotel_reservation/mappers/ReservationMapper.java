@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.mappers;
 
-import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
-import com.omar.hotel_reservation.dtos.response.*;
+import com.omar.hotel_reservation.application.dto.request.ReservationRequestDTO;
+import com.omar.hotel_reservation.application.dto.response.*;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;

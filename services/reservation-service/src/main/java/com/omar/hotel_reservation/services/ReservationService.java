@@ -1,10 +1,10 @@
 package com.omar.hotel_reservation.services;
 
+import com.omar.hotel_reservation.application.dto.request.ReservationPutRequestDTO;
+import com.omar.hotel_reservation.application.dto.request.ReservationRequestDTO;
+import com.omar.hotel_reservation.application.dto.response.*;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.dtos.request.ReservationPutRequestDTO;
-import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
-import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.exceptions.BusinessException;
