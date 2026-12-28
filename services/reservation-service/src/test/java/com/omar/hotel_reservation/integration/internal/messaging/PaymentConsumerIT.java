@@ -1,8 +1,9 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.internal.messaging;
 
 import com.omar.hotel_reservation.persistence.entity.Reservation;
 import com.omar.hotel_reservation.persistence.repository.ReservationRepository;
 import com.omar.hotel_reservation.shared.enums.Status;
+import com.omar.hotel_reservation.testcontainer.AbstractIntegrationTest;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;

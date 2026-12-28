@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.integration;
+package com.omar.hotel_reservation.integration.endpoint;
 
 import com.jayway.jsonpath.JsonPath;
 import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
@@ -9,6 +9,7 @@ import com.omar.hotel_reservation.domain.service.ReservationExpirationService;
 import com.omar.hotel_reservation.persistence.entity.Reservation;
 import com.omar.hotel_reservation.persistence.repository.ReservationRepository;
 import com.omar.hotel_reservation.shared.enums.*;
+import com.omar.hotel_reservation.testcontainer.AbstractIntegrationTest;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
