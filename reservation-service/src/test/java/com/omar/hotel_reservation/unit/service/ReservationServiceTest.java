@@ -103,7 +103,7 @@ class ReservationServiceTest {
     @DisplayName("createReservation throws BusinessException and doesn't notify when room is reserved in the period")
     void createReservation_ThrowsBusinessException_WhenRoomIsReservedInThePeriod() {
         mockRoom(1L, RoomStatus.AVAILABLE);
-        when(repository.existsInPeriod(1L, CHECK_IN, CHECK_IN.plusDays(2))).thenReturn(true);
+        when(repository.existsInPeriod(null, 1L, CHECK_IN, CHECK_IN.plusDays(2))).thenReturn(true);
 
         assertThatExceptionOfType(BusinessException.class)
                 .isThrownBy(() -> reservationService.createReservation(createRequest(), USER));

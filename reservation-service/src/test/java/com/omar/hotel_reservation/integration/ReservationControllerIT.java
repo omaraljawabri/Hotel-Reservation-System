@@ -157,6 +157,55 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .isEqualTo(status == 200 ? Status.CONFIRMED : Status.PENDING);
     }
 
+    @ParameterizedTest(name = "{0}: {1} nights -> {2}")
+    @CsvSource({"PENDING, 4, 702.00", "CONFIRMED, 4, 351.00", "PENDING, 2, 351.00"})
+    @DisplayName("updateReservation recalculates the total only before the payment")
+    void updateReservation_RecalculatesTotal_WhenReservationIsPending(Status status, int nights, BigDecimal total) throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Reservation reservation = repository.save(createReservation(status));
+
+        assertThat(update("""
+                {"id": %d, "checkOutDate": "%s"}
+                """.formatted(reservation.getId(), reservation.getCheckInDate().plusDays(nights)))).isEqualTo(200);
+
+        Reservation updated = repository.findById(reservation.getId()).orElseThrow();
+        assertThat(updated.getCheckOutDate()).isEqualTo(reservation.getCheckInDate().plusDays(nights));
+        assertThat(updated.getTotalAmount()).isEqualByComparingTo(total);
+    }
+
+    @Test
+    @DisplayName("updateReservation returns 400 when the new room is reserved in the period or the period is invalid")
+    void updateReservation_ReturnsBadRequest_WhenRoomIsNotAvailable() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Reservation reservation = repository.save(createReservation(Status.PENDING));
+        Reservation another = repository.save(createReservation(Status.CONFIRMED));
+
+        assertThat(update("""
+                {"id": %d, "roomId": %d}
+                """.formatted(reservation.getId(), another.getRoomId()))).isEqualTo(400);
+        assertThat(update("""
+                {"id": %d, "checkOutDate": "%s"}
+                """.formatted(reservation.getId(), reservation.getCheckInDate()))).isEqualTo(400);
+        assertThat(repository.findById(reservation.getId()).orElseThrow().getRoomId()).isEqualTo(reservation.getRoomId());
+    }
+
+    @Test
+    @DisplayName("updateReservation doesn't bring a cancelled reservation back, and cancelling again changes nothing")
+    void updateReservation_ReturnsBadRequest_WhenReservationIsCancelled() throws Exception {
+        Reservation reservation = repository.save(createReservation(Status.CONFIRMED));
+        String body = "{\"id\": " + reservation.getId() + ", \"status\": \"%s\"}";
+
+        assertThat(update(body.formatted("CANCELLED"))).isEqualTo(200);
+        LocalDateTime cancellationDate = repository.findById(reservation.getId()).orElseThrow().getCancellationDate();
+        assertThat(cancellationDate).isNotNull();
+        assertThat(update(body.formatted("CANCELLED"))).isEqualTo(200);
+        assertThat(update(body.formatted("CONFIRMED"))).isEqualTo(400);
+
+        Reservation cancelled = repository.findById(reservation.getId()).orElseThrow();
+        assertThat(cancelled.getStatus()).isEqualTo(Status.CANCELLED);
+        assertThat(cancelled.getCancellationDate()).isEqualTo(cancellationDate);
+    }
+
     @Test
     @DisplayName("me returns only the reservations of the authenticated user")
     void findMyReservations_ReturnsOwnReservations_WhenUserIsAuthenticated() throws Exception {
@@ -325,6 +374,11 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .param("hotelId", "1").param("checkInDate", checkIn.toString()).param("checkOutDate", checkOut.toString()));
     }
 
+    private int update(String json) throws Exception {
+        return mockMvc.perform(put(ROOT_URL).header("Authorization", bearerToken("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content(json)).andReturn().getResponse().getStatus();
+    }
+
     private int reserve(Long roomId, LocalDate checkIn, LocalDate checkOut) throws Exception {
         return mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                 .contentType(MediaType.APPLICATION_JSON).content("""
@@ -336,7 +390,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         LocalDate checkIn = LocalDate.now().plusDays(10);
         return Reservation.builder().hotelId(1L).roomId(ROOM_IDS.incrementAndGet()).userId(USER_ID).guestFirstName("Ana").guestLastName("Silva")
                 .guestEmail("ana@example.com").checkInDate(checkIn).checkOutDate(checkIn.plusDays(2))
-                .bookingDate(LocalDateTime.now()).status(status).build();
+                .bookingDate(LocalDateTime.now()).status(status).totalAmount(PRICE.multiply(BigDecimal.TWO)).currency("BRL").build();
     }
 
     private ConsumerRecord<String, String> consume(String topic){
