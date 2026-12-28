@@ -50,6 +50,19 @@ class HotelServiceTest {
     }
 
     @Test
+    @DisplayName("updateHotel changes every field that was sent")
+    void updateHotel_ChangesAllFields_WhenAllAreSent() {
+        when(hotelRepository.findById(1L)).thenReturn(Optional.of(createHotel()));
+        when(hotelRepository.save(any(Hotel.class))).then(returnsFirstArg());
+
+        Hotel hotel = hotelService.updateHotel(new HotelPutRequestDTO(1L, "New hotel", "Pool", "Street 2", "Portugal", "LX",
+                "Lisboa", "1000-001", Status.MAINTENANCE, Category.ONE_STAR));
+
+        assertThat(hotel).isEqualTo(Hotel.builder().id(1L).name("New hotel").description("Pool").address("Street 2").country("Portugal")
+                .state("LX").city("Lisboa").postalCode("1000-001").status(Status.MAINTENANCE).category(Category.ONE_STAR).build());
+    }
+
+    @Test
     @DisplayName("findById throws EntityNotFoundException when hotel doesn't exist")
     void findById_ThrowsEntityNotFoundException_WhenHotelDoesntExist() {
         when(hotelRepository.findById(1L)).thenReturn(Optional.empty());

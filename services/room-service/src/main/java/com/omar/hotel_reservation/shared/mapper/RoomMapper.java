@@ -1,10 +1,13 @@
 package com.omar.hotel_reservation.shared.mapper;
 
+import com.omar.hotel_reservation.application.dto.request.RoomPutRequestDTO;
 import com.omar.hotel_reservation.application.dto.request.RoomRequestDTO;
 import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
 import com.omar.hotel_reservation.persistence.entity.Room;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 public class RoomMapper {
@@ -19,6 +22,16 @@ public class RoomMapper {
                 .pricePerNight(roomRequestDTO.pricePerNight())
                 .currency(roomRequestDTO.currency())
                 .build();
+    }
+
+    public void updateRoom(RoomPutRequestDTO roomPutRequestDTO, Room room){
+        Optional.ofNullable(roomPutRequestDTO.roomNumber()).ifPresent(room::setRoomNumber);
+        Optional.ofNullable(roomPutRequestDTO.hotelId()).ifPresent(room::setHotelId);
+        Optional.ofNullable(roomPutRequestDTO.capacity()).ifPresent(room::setCapacity);
+        Optional.ofNullable(roomPutRequestDTO.type()).ifPresent(room::setType);
+        Optional.ofNullable(roomPutRequestDTO.status()).ifPresent(room::setStatus);
+        Optional.ofNullable(roomPutRequestDTO.pricePerNight()).ifPresent(room::setPricePerNight);
+        Optional.ofNullable(roomPutRequestDTO.currency()).ifPresent(room::setCurrency);
     }
 
     public RoomResponseDTO toRoomResponse(Room room, HotelResponseDTO hotelResponseDTO){

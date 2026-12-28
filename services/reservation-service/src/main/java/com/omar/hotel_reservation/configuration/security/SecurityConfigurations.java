@@ -27,6 +27,9 @@ import org.springframework.security.web.SecurityFilterChain;
 )
 public class SecurityConfigurations {
 
+    private static final String RESERVATION_READ = "reservation:read";
+    private static final String RESERVATION_READ_ALL = "reservation:read-all";
+
     private static final String[] AUTH_WHITE_LIST = {
             "/v3/api-docs/**",
             "/swagger-ui/**",
@@ -35,7 +38,7 @@ public class SecurityConfigurations {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -46,9 +49,9 @@ public class SecurityConfigurations {
                         .requestMatchers(HttpMethod.POST, "/api/v1/reservation/cancel/**").hasAuthority("reservation:cancel")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/reservation").hasAuthority("reservation:update")
                         .requestMatchers("/api/v1/reservation/available-rooms").hasAuthority("room:read")
-                        .requestMatchers("/api/v1/reservation/user/**").hasAllAuthorities("reservation:read", "reservation:read-all")
-                        .requestMatchers("/api/v1/reservation/me/**").hasAuthority("reservation:read")
-                        .requestMatchers("/api/v1/reservation/**").hasAnyAuthority("reservation:read", "reservation:read-all")
+                        .requestMatchers("/api/v1/reservation/user/**").hasAllAuthorities(RESERVATION_READ, RESERVATION_READ_ALL)
+                        .requestMatchers("/api/v1/reservation/me/**").hasAuthority(RESERVATION_READ)
+                        .requestMatchers("/api/v1/reservation/**").hasAnyAuthority(RESERVATION_READ, RESERVATION_READ_ALL)
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

@@ -40,33 +40,7 @@ public class HotelService {
 
     public Hotel updateHotel(HotelPutRequestDTO hotelPutRequestDTO) {
         Hotel hotel = findById(hotelPutRequestDTO.id());
-        if (hotelPutRequestDTO.name() != null){
-            hotel.setName(hotelPutRequestDTO.name());
-        }
-        if (hotelPutRequestDTO.country() != null){
-            hotel.setCountry(hotelPutRequestDTO.country());
-        }
-        if (hotelPutRequestDTO.state() != null){
-            hotel.setState(hotelPutRequestDTO.state());
-        }
-        if (hotelPutRequestDTO.city() != null){
-            hotel.setCity(hotelPutRequestDTO.city());
-        }
-        if (hotelPutRequestDTO.status() != null){
-            hotel.setStatus(hotelPutRequestDTO.status());
-        }
-        if (hotelPutRequestDTO.description() != null){
-            hotel.setDescription(hotelPutRequestDTO.description());
-        }
-        if (hotelPutRequestDTO.address() != null){
-            hotel.setAddress(hotelPutRequestDTO.address());
-        }
-        if (hotelPutRequestDTO.postalCode() != null){
-            hotel.setPostalCode(hotelPutRequestDTO.postalCode());
-        }
-        if (hotelPutRequestDTO.category() != null){
-            hotel.setCategory(hotelPutRequestDTO.category());
-        }
+        mapper.updateHotel(hotelPutRequestDTO, hotel);
         return hotelRepository.save(hotel);
     }
 

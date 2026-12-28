@@ -91,9 +91,10 @@ class PaymentServiceTest {
     @DisplayName("reservationPayment throws BusinessException when reservation is not pending")
     void reservationPayment_ThrowsBusinessException_WhenReservationIsNotPending() {
         mockReservation(ReservationStatus.CONFIRMED);
+        PaymentRequestDTO request = createRequest();
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.reservationPayment(createRequest(), USER));
+                .isThrownBy(() -> paymentService.reservationPayment(request, USER));
         verify(paymentRepository, never()).saveAndFlush(any());
     }
 
@@ -101,9 +102,10 @@ class PaymentServiceTest {
     @DisplayName("reservationPayment throws BusinessException when reservation has no total")
     void reservationPayment_ThrowsBusinessException_WhenReservationHasNoTotal() {
         mockReservation(ReservationStatus.PENDING, LocalDate.now().plusDays(10), null);
+        PaymentRequestDTO request = createRequest();
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.reservationPayment(createRequest(), USER));
+                .isThrownBy(() -> paymentService.reservationPayment(request, USER));
         verify(paymentRepository, never()).saveAndFlush(any());
     }
 
@@ -124,18 +126,20 @@ class PaymentServiceTest {
     void refundPayment_ThrowsBusinessException_WhenPaymentBelongsToAnotherReservation() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(2L)));
         mockReservation(ReservationStatus.CONFIRMED);
+        RefundRequestDTO request = new RefundRequestDTO(1L, 1L);
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
+                .isThrownBy(() -> paymentService.refundPayment(request, USER));
     }
 
     @Test
     @DisplayName("reservationPayment throws EntityNotFoundException when reservation belongs to another user")
     void reservationPayment_ThrowsEntityNotFoundException_WhenReservationBelongsToAnotherUser() {
         mockReservation(ReservationStatus.PENDING);
+        PaymentRequestDTO request = createRequest();
 
         assertThatExceptionOfType(EntityNotFoundException.class)
-                .isThrownBy(() -> paymentService.reservationPayment(createRequest(), ANOTHER_USER));
+                .isThrownBy(() -> paymentService.reservationPayment(request, ANOTHER_USER));
 
         verify(paymentRepository, never()).saveAndFlush(any());
     }
@@ -144,9 +148,10 @@ class PaymentServiceTest {
     @DisplayName("refundPayment throws EntityNotFoundException when payment belongs to another user")
     void refundPayment_ThrowsEntityNotFoundException_WhenPaymentBelongsToAnotherUser() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
+        RefundRequestDTO request = new RefundRequestDTO(1L, 1L);
 
         assertThatExceptionOfType(EntityNotFoundException.class)
-                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), ANOTHER_USER));
+                .isThrownBy(() -> paymentService.refundPayment(request, ANOTHER_USER));
     }
 
     @Test
@@ -155,9 +160,10 @@ class PaymentServiceTest {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         when(paymentRepository.refund(eq(1L), any())).thenReturn(0);
         mockReservation(ReservationStatus.CANCELLED);
+        RefundRequestDTO request = new RefundRequestDTO(1L, 1L);
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
+                .isThrownBy(() -> paymentService.refundPayment(request, USER));
     }
 
     @Test
@@ -176,9 +182,10 @@ class PaymentServiceTest {
     void refundPayment_ThrowsBusinessException_WhenStayHasStarted() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CONFIRMED, LocalDate.now());
+        RefundRequestDTO request = new RefundRequestDTO(1L, 1L);
 
         assertThatExceptionOfType(BusinessException.class)
-                .isThrownBy(() -> paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER));
+                .isThrownBy(() -> paymentService.refundPayment(request, USER));
     }
 
     private void mockReservation(ReservationStatus status){

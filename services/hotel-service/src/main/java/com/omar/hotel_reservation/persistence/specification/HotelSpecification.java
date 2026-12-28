@@ -6,59 +6,36 @@ import com.omar.hotel_reservation.shared.enums.Status;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.ObjectUtils;
 
-public class HotelSpecification {
+public final class HotelSpecification {
+
+    private HotelSpecification(){
+    }
 
     public static Specification<Hotel> countryEquals(String country){
-        return (root, query, criteriaBuilder) -> {
-            if (ObjectUtils.isEmpty(country)){
-                return null;
-            }
-            return criteriaBuilder.equal(root.get("country"), country);
-        };
+        return attributeEquals("country", country);
     }
 
     public static Specification<Hotel> nameEquals(String name){
-        return (root, query, criteriaBuilder) -> {
-            if (ObjectUtils.isEmpty(name)){
-                return null;
-            }
-            return criteriaBuilder.equal(root.get("name"), name);
-        };
+        return attributeEquals("name", name);
     }
 
     public static Specification<Hotel> stateEquals(String state){
-        return (root, query, criteriaBuilder) -> {
-            if (ObjectUtils.isEmpty(state)){
-                return null;
-            }
-            return criteriaBuilder.equal(root.get("state"), state);
-        };
+        return attributeEquals("state", state);
     }
 
     public static Specification<Hotel> cityEquals(String city){
-        return (root, query, criteriaBuilder) -> {
-            if (ObjectUtils.isEmpty(city)){
-                return null;
-            }
-            return criteriaBuilder.equal(root.get("city"), city);
-        };
+        return attributeEquals("city", city);
     }
 
     public static Specification<Hotel> statusEquals(Status status){
-        return (root, query, criteriaBuilder) -> {
-            if (ObjectUtils.isEmpty(status)){
-                return null;
-            }
-            return criteriaBuilder.equal(root.get("status"), status);
-        };
+        return attributeEquals("status", status);
     }
 
     public static Specification<Hotel> categoryEquals(Category category){
-        return (root, query, criteriaBuilder) -> {
-            if (ObjectUtils.isEmpty(category)){
-                return null;
-            }
-            return criteriaBuilder.equal(root.get("category"), category);
-        };
+        return attributeEquals("category", category);
+    }
+
+    private static Specification<Hotel> attributeEquals(String attribute, Object value){
+        return (root, query, criteriaBuilder) -> ObjectUtils.isEmpty(value) ? null : criteriaBuilder.equal(root.get(attribute), value);
     }
 }

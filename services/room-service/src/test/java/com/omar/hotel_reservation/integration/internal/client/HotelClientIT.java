@@ -171,7 +171,8 @@ class HotelClientIT extends AbstractIntegrationTest {
             });
             server.createContext("/api/v1/hotel/", exchange -> {
                 AUTHORIZATIONS.add(exchange.getRequestHeaders().getFirst("Authorization"));
-                String id = exchange.getRequestURI().getPath().replaceAll(".*/", "");
+                String path = exchange.getRequestURI().getPath();
+                String id = path.substring(path.lastIndexOf('/') + 1);
                 if (id.equals(String.valueOf(SLOW_HOTEL))) {
                     sleep();
                 }
