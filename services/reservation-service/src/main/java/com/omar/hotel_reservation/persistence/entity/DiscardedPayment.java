@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.entities;
+package com.omar.hotel_reservation.persistence.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;

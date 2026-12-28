@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.integration;
 
-import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
-import com.omar.hotel_reservation.repositories.ReservationRepository;
+import com.omar.hotel_reservation.persistence.entity.Reservation;
+import com.omar.hotel_reservation.persistence.repository.ReservationRepository;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;

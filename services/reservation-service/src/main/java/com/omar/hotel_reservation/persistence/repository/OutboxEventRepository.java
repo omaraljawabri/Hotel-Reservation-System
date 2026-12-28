@@ -1,6 +1,6 @@
-package com.omar.hotel_reservation.repositories;
+package com.omar.hotel_reservation.persistence.repository;
 
-import com.omar.hotel_reservation.entities.OutboxEvent;
+import com.omar.hotel_reservation.persistence.entity.OutboxEvent;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;

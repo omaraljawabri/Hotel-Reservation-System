@@ -8,7 +8,6 @@ import com.omar.hotel_reservation.application.dto.response.ReservationResponseDT
 import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
-import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.exceptions.BusinessException;
 import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
@@ -17,7 +16,8 @@ import com.omar.hotel_reservation.kafka.CancelReservationProducer;
 import com.omar.hotel_reservation.kafka.ConfirmReservationProducer;
 import com.omar.hotel_reservation.kafka.ExpireReservationProducer;
 import com.omar.hotel_reservation.mappers.ReservationMapper;
-import com.omar.hotel_reservation.repositories.ReservationRepository;
+import com.omar.hotel_reservation.persistence.entity.Reservation;
+import com.omar.hotel_reservation.persistence.repository.ReservationRepository;
 import com.omar.hotel_reservation.services.ReservationService;
 import com.omar.hotel_reservation.utils.*;
 import jakarta.persistence.EntityNotFoundException;

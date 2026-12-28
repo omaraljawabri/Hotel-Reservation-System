@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
-import com.omar.hotel_reservation.repositories.OutboxEventRepository;
+import com.omar.hotel_reservation.persistence.repository.OutboxEventRepository;
 import com.omar.hotel_reservation.services.OutboxMetrics;
 import com.omar.hotel_reservation.services.OutboxService;
 import io.micrometer.core.instrument.Counter;

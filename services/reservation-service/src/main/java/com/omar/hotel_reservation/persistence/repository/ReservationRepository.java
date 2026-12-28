@@ -1,7 +1,7 @@
-package com.omar.hotel_reservation.repositories;
+package com.omar.hotel_reservation.persistence.repository;
 
-import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
+import com.omar.hotel_reservation.persistence.entity.Reservation;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.services;
 
-import com.omar.hotel_reservation.entities.OutboxEvent;
-import com.omar.hotel_reservation.repositories.OutboxEventRepository;
+import com.omar.hotel_reservation.persistence.entity.OutboxEvent;
+import com.omar.hotel_reservation.persistence.repository.OutboxEventRepository;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;

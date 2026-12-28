@@ -1,12 +1,12 @@
 package com.omar.hotel_reservation.services;
 
-import com.omar.hotel_reservation.entities.DiscardedPayment;
-import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.kafka.PaymentKafka;
 import com.omar.hotel_reservation.kafka.PaymentRefusedProducer;
-import com.omar.hotel_reservation.repositories.DiscardedPaymentRepository;
-import com.omar.hotel_reservation.repositories.ReservationRepository;
+import com.omar.hotel_reservation.persistence.entity.DiscardedPayment;
+import com.omar.hotel_reservation.persistence.entity.Reservation;
+import com.omar.hotel_reservation.persistence.repository.DiscardedPaymentRepository;
+import com.omar.hotel_reservation.persistence.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
