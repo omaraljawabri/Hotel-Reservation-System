@@ -1,5 +1,7 @@
 package com.omar.hotel_reservation.unit.service;
 
+import java.util.List;
+import java.util.stream.LongStream;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
@@ -80,10 +82,46 @@ class ReservationServiceTest {
     @BeforeEach
     void setup(){
         ReflectionTestUtils.setField(reservationService, "expiration", Duration.ofMinutes(30));
-        lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
-                null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
+        lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(createHotel()));
         lenient().when(repository.saveAndFlush(any(Reservation.class))).then(returnsFirstArg());
         lenient().when(repository.cancel(eq(1L), any())).thenReturn(1);
+    }
+
+    @Test
+    @DisplayName("findByUserId asks for the hotels and rooms in groups, no matter how many reservations there are")
+    void findByUserId_SearchesInGroups_WhenThereAreManyReservations() {
+        List<Reservation> reservations = LongStream.rangeClosed(1, 150)
+                .mapToObj(roomId -> Reservation.builder().id(roomId).hotelId(1L).roomId(roomId).status(Status.CONFIRMED).build()).toList();
+        when(repository.findAllByUserId(USER.id())).thenReturn(reservations);
+        when(hotelClient.findHotelsByIds(List.of(1L))).thenReturn(List.of(createHotel()));
+        when(roomClient.findRoomsByIds(anyList())).thenAnswer(invocation -> invocation.<List<Long>>getArgument(0).stream()
+                .map(id -> new RoomResponseDTO(id, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE, null, "BRL")).toList());
+
+        assertThat(reservationService.findByUserId(USER.id())).hasSize(150)
+                .allSatisfy(reservation -> assertThat(reservation.room().id()).isEqualTo(reservation.roomId()));
+
+        verify(hotelClient, times(1)).findHotelsByIds(anyList());
+        verify(roomClient, times(2)).findRoomsByIds(anyList());
+        verifyNoMoreInteractions(hotelClient, roomClient);
+    }
+
+    @Test
+    @DisplayName("findByUserId doesn't call the other services when there are no reservations")
+    void findByUserId_ReturnsEmpty_WhenThereAreNoReservations() {
+        when(repository.findAllByUserId(USER.id())).thenReturn(List.of());
+
+        assertThat(reservationService.findByUserId(USER.id())).isEmpty();
+        verifyNoInteractions(hotelClient, roomClient);
+    }
+
+    @Test
+    @DisplayName("findByUserId throws EntityNotFoundException when the room of a reservation doesn't exist")
+    void findByUserId_ThrowsEntityNotFoundException_WhenRoomDoesntExist() {
+        when(repository.findAllByUserId(USER.id())).thenReturn(List.of(Reservation.builder().id(1L).hotelId(1L).roomId(9L).status(Status.PENDING).build()));
+        when(hotelClient.findHotelsByIds(List.of(1L))).thenReturn(List.of(createHotel()));
+        when(roomClient.findRoomsByIds(List.of(9L))).thenReturn(List.of());
+
+        assertThatExceptionOfType(EntityNotFoundException.class).isThrownBy(() -> reservationService.findByUserId(USER.id()));
     }
 
     @Test
@@ -198,5 +236,9 @@ class ReservationServiceTest {
     private Reservation createReservation(LocalDate checkIn){
         return Reservation.builder().id(1L).hotelId(1L).roomId(1L).userId(USER.id()).guestEmail(USER.email()).checkInDate(checkIn)
                 .checkOutDate(checkIn.plusDays(2)).status(Status.PENDING).build();
+    }
+
+    private HotelResponseDTO createHotel(){
+        return new HotelResponseDTO(1L, "Hotel", null, null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR);
     }
 }

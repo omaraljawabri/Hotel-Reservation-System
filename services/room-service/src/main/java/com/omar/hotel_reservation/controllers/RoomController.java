@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -143,5 +144,20 @@ public class RoomController {
     @GetMapping("/type")
     public ResponseEntity<List<Room>> findRoomsByType(@RequestParam RoomType type){
         return ResponseEntity.ok(roomService.findRoomsByType(type));
+    }
+
+    @Operation(summary = "This endpoint is responsible for get many rooms by their ids in a single request",
+            method = "GET",
+            description = "Needs the permission room:read. Accepts up to 100 ids, and the ones that don't exist are left out of the answer")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Operation successful"),
+            @ApiResponse(responseCode = "400", description = "Bad request"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden"),
+            @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
+    })
+    @GetMapping("/batch")
+    public ResponseEntity<List<Room>> findRoomsByIds(@RequestParam @Size(min = 1, max = 100) List<Long> ids){
+        return ResponseEntity.ok(roomService.findAllByIds(ids));
     }
 }

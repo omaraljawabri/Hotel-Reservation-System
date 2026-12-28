@@ -248,6 +248,10 @@ request 400 POST "/reservation/cancel/$CANCELLED_RESERVATION" "$USER_TOKEN"
 assert_reservation "$CANCELLED_RESERVATION" CANCELLED
 assert_available "$CANCELLED_ROOM" true
 
+step "Listando as reservas"
+request 200 GET /reservation/me "$USER_TOKEN"
+assert_field '[.[] | select(.hotel.id == .hotelId and .room.id == .roomId)] | length' 2 "reservas com hotel e quarto"
+
 step "Reembolsando"
 request 200 POST /payment/refund "$USER_TOKEN" "$(jq -n --argjson payment "$PAYMENT" --argjson reservation "$PAID_RESERVATION" \
     '{paymentId: $payment, reservationId: $reservation}')"
@@ -258,5 +262,21 @@ step "Conferindo os e-mails"
 for subject in "Confirm reservation" "Payment confirmation" "Payment refund" "Cancel reservation"; do
     find_email "$subject" > /dev/null
 done
+
+step "Devolvendo uma mensagem com erro"
+PENDING="$(./scripts/reprocess-dlt.sh)"
+if grep -q '^==> expire-reservation-topic:' <<< "$PENDING"; then
+    echo "    não conferido: já existem mensagens pendentes em expire-reservation-topic"
+else
+    jq -cn --arg email "$USER_EMAIL" --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
+        '{firstName: "Smoke", lastName: "Test", email: $email, roomNumber: 101, hotelName: "Smoke Hotel", country: "Brasil",
+          state: "GO", city: "Goiânia", checkInDate: $in, checkOutDate: $out, expiresAt: null}' \
+        | sed "s/^/eventId:smoke-$PAID_RESERVATION-$RANDOM|$PAID_RESERVATION|/" \
+        | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 \
+            --topic expire-reservation-topic-dlt --sync --reader-property parse.headers=true --reader-property parse.key=true \
+            --reader-property headers.delimiter='|' --reader-property key.separator='|' 2> "$WORK_DIR/producer.log" || { cat "$WORK_DIR/producer.log" >&2; fail "a mensagem não foi enviada ao Kafka"; }
+    ./scripts/reprocess-dlt.sh expire-reservation-topic > /dev/null
+    find_email "Reservation expired" > /dev/null
+fi
 
 echo "OK: fluxo completo em ${SECONDS}s"

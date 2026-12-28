@@ -79,6 +79,8 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       <<: [*client-environment, *keycloak-environment]
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8090/actuator/health/readiness"]

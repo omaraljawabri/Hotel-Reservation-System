@@ -19,6 +19,9 @@ import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 @AutoConfigureWebTestClient
 class GatewayServiceApplicationIT {
 
+    private static final String ALLOWED_ORIGIN = "http://frontend.local";
+    private static final String PUBLIC_ADDRESS = "https://hotel.local";
+
     @Autowired
     private WebTestClient webTestClient;
 
@@ -67,8 +70,34 @@ class GatewayServiceApplicationIT {
                 .expectBody().jsonPath("$.urls[?(@.name == '" + service + "')].url").isEqualTo("/v3/api-docs/" + service);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {ALLOWED_ORIGIN, PUBLIC_ADDRESS})
+    @DisplayName("allowed origins and the public address of the gateway can call the API from the browser")
+    void cors_AllowsRequest_WhenOriginIsAllowed(String origin) {
+        preflight(origin).expectStatus().isOk()
+                .expectHeader().valueEquals("Access-Control-Allow-Origin", origin);
+        webTestClient.get().uri("/api/v1/hotel/1").header("Origin", origin).header("Authorization", bearerToken("USER"))
+                .exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
+                .expectHeader().valueEquals("Access-Control-Allow-Origin", origin);
+    }
+
+    @Test
+    @DisplayName("other origins are refused")
+    void cors_RefusesRequest_WhenOriginIsNotAllowed() {
+        preflight("http://other.local").expectStatus().isForbidden()
+                .expectHeader().doesNotExist("Access-Control-Allow-Origin");
+    }
+
+    private WebTestClient.ResponseSpec preflight(String origin){
+        return webTestClient.options().uri("/api/v1/reservation").header("Origin", origin)
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "authorization, content-type").exchange();
+    }
+
     @DynamicPropertySource
-    static void jwkSetUri(DynamicPropertyRegistry registry){
+    static void properties(DynamicPropertyRegistry registry){
+        registry.add("APP_BASE_URL", () -> PUBLIC_ADDRESS);
+        registry.add("CORS_ALLOWED_ORIGINS", () -> ALLOWED_ORIGIN);
         registry.add("KEYCLOAK_JWK_SET_URI", TokenUtils::jwkSetUri);
     }
 }

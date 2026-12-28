@@ -1,5 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
+import java.util.stream.LongStream;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
 import com.omar.hotel_reservation.repositories.RoomRepository;
@@ -17,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -40,6 +42,27 @@ class RoomControllerIT extends AbstractIntegrationTest {
 
     @MockitoBean
     private HotelClient hotelClient;
+
+    @Test
+    @DisplayName("findRoomsByIds returns the rooms that exist")
+    void findRoomsByIds_ReturnsExisting_WhenSomeDontExist() throws Exception {
+        mockMvc.perform(get(ROOT_URL + "/batch?ids=1,3,999999").header("Authorization", bearerToken("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(1, 3)));
+    }
+
+    @Test
+    @DisplayName("findRoomsByIds returns 400 when there are more than 100 ids or none")
+    void findRoomsByIds_ReturnsBadRequest_WhenAmountOfIdsIsInvalid() throws Exception {
+        String[] ids = LongStream.rangeClosed(1, 101).mapToObj(String::valueOf).toArray(String[]::new);
+
+        mockMvc.perform(get(ROOT_URL + "/batch").param("ids", ids).header("Authorization", bearerToken("USER")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(ROOT_URL + "/batch?ids=").header("Authorization", bearerToken("USER")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(ROOT_URL + "/batch").header("Authorization", bearerToken("USER")))
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     @DisplayName("createRoom returns 201 when hotel exists and user is ADMIN")

@@ -30,6 +30,10 @@ public class HotelService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d not found", id)));
     }
 
+    public List<Hotel> findAllByIds(List<Long> ids) {
+        return hotelRepository.findAllById(ids);
+    }
+
     public Page<Hotel> findAll(int page, int quantity){
         return hotelRepository.findAll(PageRequest.of(page, quantity));
     }

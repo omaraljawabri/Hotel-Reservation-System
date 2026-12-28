@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.USER_ID;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -259,8 +260,8 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @DisplayName("reservations of the old numeric users are kept and visible to ADMIN")
     void findReservationByUserId_ReturnsMigratedReservations_WhenUserIsAdmin() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
-        when(hotelClient.findHotelById(anyLong())).thenReturn(Optional.of(HOTEL));
-        when(roomClient.findRoomById(anyLong())).thenReturn(Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE, PRICE, "BRL")));
+        when(hotelClient.findHotelsByIds(anyList())).thenAnswer(invocation -> invocation.<List<Long>>getArgument(0).stream()
+                .map(id -> new HotelResponseDTO(id, "Hotel", null, null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)).toList());
         UUID migratedUserId = repository.findById(1L).orElseThrow().getUserId();
 
         mockMvc.perform(get(ROOT_URL + "/user/" + migratedUserId).header("Authorization", bearerToken("ADMIN")))
@@ -417,6 +418,9 @@ class ReservationControllerIT extends AbstractIntegrationTest {
             Thread.sleep(200);
             return Optional.of(createRoom(invocation.getArgument(0), status));
         });
+        when(hotelClient.findHotelsByIds(List.of(1L))).thenReturn(List.of(HOTEL));
+        when(roomClient.findRoomsByIds(anyList())).thenAnswer(invocation -> invocation.<List<Long>>getArgument(0).stream()
+                .map(id -> createRoom(id, status)).toList());
     }
 
     private RoomResponseDTO createRoom(Long id, RoomStatus status){
