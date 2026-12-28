@@ -35,7 +35,6 @@ spring:
       group-id: payment-service
       auto-offset-reset: earliest
     producer:
-      # Com o Kafka fora do ar, desiste logo e tenta de novo na próxima leitura da outbox
       properties:
         max.block.ms: 5000
         request.timeout.ms: 5000

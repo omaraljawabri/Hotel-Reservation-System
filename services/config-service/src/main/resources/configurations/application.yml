@@ -2,7 +2,6 @@ eureka:
   instance:
     prefer-ip-address: true
   client:
-    # O padrão de 30s deixa um serviço novo sem enxergar os outros logo depois de iniciar
     registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
@@ -22,10 +21,8 @@ spring:
     clients:
       connect-timeout: 2s
       read-timeout: 5s
-      # O cliente Apache, que vem com o Eureka, repete PUT e limita as conexões por serviço
       imperative:
         factory: jdk
-    # Responde sem chamar outros serviços, então espera menos do que quem depende dele
     serviceclient:
       hotel-service:
         read-timeout: 2s
@@ -63,7 +60,6 @@ hotel-reservation:
     from: ${MAIL_FROM:no-reply@hotel-reservation.local}
 logging:
   level:
-    # Registra o conteúdo da mensagem, que tem o nome e o e-mail do hóspede. A outbox já registra a falha
     "[org.springframework.kafka.support.LoggingProducerListener]": "off"
 management:
   endpoints:
@@ -85,10 +81,8 @@ management:
       probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
   observations:
     enable:
-      # A outbox é consultada a cada 500ms e geraria um rastreamento por consulta
       "[tasks.scheduled.execution]": false
       "[spring.security]": false
-  # As métricas são lidas pelo Prometheus
   otlp:
     metrics:
       export:
