@@ -5,8 +5,8 @@ import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.PaymentResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.ReservationResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
-import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.kafka.PaymentKafka;
+import com.omar.hotel_reservation.persistence.entity.Payment;
 import org.springframework.stereotype.Service;
 
 @Service
