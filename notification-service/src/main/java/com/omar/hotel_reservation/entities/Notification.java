@@ -20,6 +20,8 @@ public class Notification {
 
     @Id
     private String id;
+    private String eventId;
+
     private NotificationType type;
     private LocalDateTime sentAt;
     private ReservationKafka reservationKafka;

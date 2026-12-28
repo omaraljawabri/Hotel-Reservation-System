@@ -98,6 +98,19 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("repeated event sends only one email")
+    void consume_SendsEmailOnce_WhenEventIsRepeated() {
+        String eventId = UUID.randomUUID().toString();
+        publish("payment-refund-topic", eventId, PAYLOADS.get("paymentKafka"), "eventId");
+        publish("payment-refund-topic", eventId, PAYLOADS.get("paymentKafka"), "eventId");
+        publish("payment-refund-topic", "paymentKafka");
+
+        await().atMost(Duration.ofSeconds(20)).until(() -> repository.count() == 2);
+        verify(mailSender, times(2)).send(any(MimeMessage.class));
+        assertThat(repository.existsByEventId(eventId)).isTrue();
+    }
+
+    @Test
     @DisplayName("message without email is saved once and doesn't block the next one")
     void consume_SkipsEmail_WhenGuestHasNoEmail() {
         publish("cancel-reservation-topic", "reservationKafka", """
@@ -123,12 +136,16 @@ class KafkaConsumerIT extends AbstractIntegrationTest {
     }
 
     private void publish(String topic, String type, String payload){
+        publish(topic, type, payload, "__TypeId__");
+    }
+
+    private void publish(String topic, String headerValue, String payload, String header){
         Map<String, Object> properties = Map.of(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
         try (KafkaProducer<String, String> producer = new KafkaProducer<>(properties, new StringSerializer(), new StringSerializer())) {
             ProducerRecord<String, String> message = new ProducerRecord<>(topic, payload);
             // The previous version sent this header, and its messages may still be in the topics
-            if (type != null) {
-                message.headers().add("__TypeId__", type.getBytes());
+            if (headerValue != null) {
+                message.headers().add(header, headerValue.getBytes());
             }
             producer.send(message);
         }
