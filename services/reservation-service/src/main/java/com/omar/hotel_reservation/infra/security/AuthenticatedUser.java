@@ -26,7 +26,6 @@ public record AuthenticatedUser(
         );
     }
 
-    // The permission allows the access to what belongs to other users, like reservation:read-all
     public boolean canAccess(UUID ownerId, String permissionForAll) {
         return id.equals(ownerId) || permissions.contains(permissionForAll);
     }

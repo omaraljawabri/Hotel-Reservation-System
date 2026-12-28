@@ -17,7 +17,6 @@ public interface RoomClient {
     @GetExchange("/batch?ids={ids}")
     List<RoomResponseDTO> findRoomsByIds(@PathVariable("ids") List<Long> ids);
 
-    // Rooms in operation, no matter their reservations
     @GetExchange("/available/{hotel-id}")
     List<RoomResponseDTO> findRoomsInOperation(@PathVariable("hotel-id") Long hotelId);
 }

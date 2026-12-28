@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// What happens to the reservations and payments is sent as events, so the topics also count the business
 @Component
 public class OutboxMetrics {
 
@@ -24,11 +23,9 @@ public class OutboxMetrics {
         Gauge.builder("outbox.pending", () -> pending)
                 .description("Events waiting to be sent to Kafka")
                 .register(registry);
-        // Prometheus only sees an increase when the counter already existed with zero
         topics.forEach(topic -> sent(topic.name()));
     }
 
-    // Counted here and not when the metrics are read, which would hang all of them when the database is down
     @Scheduled(fixedDelayString = "${hotel-reservation.outbox.metrics-interval}")
     public void refreshPending(){
         try {
