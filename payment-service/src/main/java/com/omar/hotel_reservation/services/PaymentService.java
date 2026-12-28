@@ -5,7 +5,6 @@ import com.omar.hotel_reservation.clients.ReservationClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
-import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentStatus;
@@ -19,11 +18,9 @@ import com.omar.hotel_reservation.repositories.PaymentRepository;
 import com.omar.hotel_reservation.utils.ReservationStatus;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -56,20 +53,7 @@ public class PaymentService {
         payment.setPaymentDate(LocalDateTime.now());
         payment.setStatus(PaymentStatus.COMPLETED);
         Payment paymentSaved = savePayment(payment);
-        updateReservation(reservationResponseDTO, ReservationStatus.CONFIRMED);
-        paymentConfirmationProducer.sendPaymentConfirmation(new PaymentKafka(
-                payment.getId(),
-                payment.getReservationId(),
-                reservationResponseDTO.guest().firstName(),
-                reservationResponseDTO.guest().lastName(),
-                reservationResponseDTO.guest().email(),
-                payment.getPaymentMethod(),
-                payment.getAmount(),
-                payment.getCurrency(),
-                payment.getPaymentDate(),
-                hotelResponseDTO.name(),
-                roomResponseDTO.roomNumber()
-        ));
+        paymentConfirmationProducer.sendPaymentConfirmation(mapper.toPaymentKafka(payment, reservationResponseDTO, hotelResponseDTO, roomResponseDTO));
         return mapper.toPaymentResponse(paymentSaved, reservationResponseDTO, roomResponseDTO);
     }
 
@@ -91,25 +75,18 @@ public class PaymentService {
         if (paymentRepository.refund(payment.getId(), LocalDateTime.now()) == 0){
             throw new BusinessException(String.format("Payment with id %d is not able to be refunded", payment.getId()));
         }
-        if (!isCancelled){
-            updateReservation(reservationResponseDTO, ReservationStatus.CANCELLED);
-        }
-        paymentRefundProducer.sendPaymentRefund(new PaymentKafka(
-                payment.getId(),
-                payment.getReservationId(),
-                reservationResponseDTO.guest().firstName(),
-                reservationResponseDTO.guest().lastName(),
-                reservationResponseDTO.guest().email(),
-                payment.getPaymentMethod(),
-                payment.getAmount(),
-                payment.getCurrency(),
-                payment.getPaymentDate(),
-                hotelResponseDTO.name(),
-                roomResponseDTO.roomNumber()
-        ));
+        paymentRefundProducer.sendPaymentRefund(mapper.toPaymentKafka(payment, reservationResponseDTO, hotelResponseDTO, roomResponseDTO));
     }
 
-    // Written before the other services are called, so the unique index refuses a simultaneous payment
+    // The reservation was cancelled or changed before the payment arrived there. If the event is repeated, there is nothing left to refund
+    @Transactional
+    public void refundRefusedPayment(PaymentKafka paymentKafka) {
+        if (paymentRepository.refund(paymentKafka.paymentId(), LocalDateTime.now()) == 1){
+            paymentRefundProducer.sendPaymentRefund(paymentKafka);
+        }
+    }
+
+    // Written right away, so the unique index refuses a simultaneous payment
     private Payment savePayment(Payment payment){
         try {
             return paymentRepository.saveAndFlush(payment);
@@ -132,18 +109,5 @@ public class PaymentService {
         return reservationClient.findReservationById(reservationId)
                 .filter(reservation -> user.canAccess(reservation.userId()))
                 .orElseThrow(() -> new EntityNotFoundException(String.format("Reservation with id: %d, not found", reservationId)));
-    }
-
-    private void updateReservation(ReservationResponseDTO reservationResponseDTO, ReservationStatus status){
-        try {
-            reservationClient.updateReservation(new ReservationRequestDTO(reservationResponseDTO.id(), status,
-                    reservationResponseDTO.totalAmount(), reservationResponseDTO.currency()));
-        } catch (NoFallbackAvailableException exception) {
-            // Refused by reservation-service, for example because it was cancelled or had its total changed at the same time
-            if (exception.getCause() instanceof HttpClientErrorException.BadRequest) {
-                throw new BusinessException(String.format("Reservation with id %d can no longer be changed", reservationResponseDTO.id()));
-            }
-            throw exception;
-        }
     }
 }

@@ -7,11 +7,11 @@ import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentMethod;
 import com.omar.hotel_reservation.entities.PaymentStatus;
+import com.omar.hotel_reservation.repositories.OutboxEventRepository;
 import com.omar.hotel_reservation.repositories.PaymentRepository;
 import com.omar.hotel_reservation.utils.*;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,14 +19,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
@@ -47,12 +44,11 @@ import java.util.concurrent.Future;
 
 import static com.omar.hotel_reservation.utils.TokenUtils.USER_ID;
 import static com.omar.hotel_reservation.utils.TokenUtils.bearerToken;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 class PaymentControllerIT extends AbstractIntegrationTest {
 
@@ -65,6 +61,12 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
     @Autowired
     private PaymentRepository repository;
+
+    @Autowired
+    private OutboxEventRepository outboxEventRepository;
+
+    @Autowired
+    private KafkaTemplate<Object, Object> kafkaTemplate;
 
     @BeforeEach
     void setup(){
@@ -150,7 +152,11 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     }
 
     private Long savePayment(){
-        return repository.save(Payment.builder().reservationId(RESERVATION_ID).userId(USER_ID).amount(BigDecimal.TEN).currency("BRL")
+        return savePayment(RESERVATION_ID);
+    }
+
+    private Long savePayment(Long reservationId){
+        return repository.save(Payment.builder().reservationId(reservationId).userId(USER_ID).amount(BigDecimal.TEN).currency("BRL")
                 .paymentDate(LocalDateTime.now()).paymentMethod(PaymentMethod.CREDIT_CARD).status(PaymentStatus.COMPLETED).build()).getId();
     }
 
@@ -174,21 +180,27 @@ class PaymentControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.statusCode").value(503));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {400, 404})
-    @DisplayName("reservationPayment returns the same status and saves nothing when reservation-service refuses the change")
-    void reservationPayment_ReturnsSameStatus_WhenReservationIsRefused(int status) throws Exception {
-        mockClients(ReservationStatus.PENDING);
-        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.valueOf(status),
-                "Refused", HttpHeaders.EMPTY, new byte[0], null))).when(reservationClient).updateReservation(any());
+    @Test
+    @DisplayName("refused payment is refunded once, even when the event is repeated")
+    void consume_RefundsPayment_WhenPaymentIsRefused() {
+        Long id = savePayment();
+        String event = """
+                {"paymentId": %d, "reservationId": %d, "firstName": "Ana", "email": "ana@example.com", "method": "PAYPAL", "amount": 10,
+                 "currency": "BRL", "paymentDate": "2027-01-01T10:00:00"}
+                """.formatted(id, RESERVATION_ID);
+        Long lastId = savePayment(2L);
 
-        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
-                        .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
-                                """.formatted(RESERVATION_ID)))
-                .andExpect(status().is(status))
-                .andExpect(jsonPath("$.statusCode").value(status));
-        assertThat(repository.count()).isZero();
+        kafkaTemplate.send("payment-refused-topic", event);
+        kafkaTemplate.send("payment-refused-topic", event);
+        kafkaTemplate.send("payment-refused-topic", event.replace("\"paymentId\": " + id, "\"paymentId\": " + lastId));
+
+        await().atMost(Duration.ofSeconds(20)).until(() -> findStatus(lastId) == PaymentStatus.REFUNDED && outboxEventRepository.count() == 0);
+        assertThat(findStatus(id)).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(consumeAll("payment-refund-topic")).filteredOn(message -> message.value().contains("\"paymentId\":" + id)).hasSize(1);
+    }
+
+    private PaymentStatus findStatus(Long id){
+        return repository.findById(id).orElseThrow().getStatus();
     }
 
     private List<Integer> performAtTheSameTime(Callable<Integer> request) throws Exception {
@@ -215,15 +227,20 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     }
 
     private ConsumerRecord<String, String> consume(String topic){
+        return consumeAll(topic).getFirst();
+    }
+
+    private List<ConsumerRecord<String, String>> consumeAll(String topic){
         Map<String, Object> properties = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(properties, new StringDeserializer(), new StringDeserializer())) {
             consumer.subscribe(List.of(topic));
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(15));
-            assertThat(records.count()).isPositive();
-            return records.iterator().next();
+            List<ConsumerRecord<String, String>> records = new ArrayList<>();
+            consumer.poll(Duration.ofSeconds(15)).forEach(records::add);
+            assertThat(records).isNotEmpty();
+            return records;
         }
     }
 }

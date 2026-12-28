@@ -5,7 +5,6 @@ import com.omar.hotel_reservation.clients.ReservationClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
 import com.omar.hotel_reservation.dtos.request.RefundRequestDTO;
-import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.dtos.response.*;
 import com.omar.hotel_reservation.entities.Payment;
 import com.omar.hotel_reservation.entities.PaymentMethod;
@@ -80,13 +79,13 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("reservationPayment confirms the reservation")
-    void reservationPayment_ConfirmsReservation_WhenReservationIsPending() {
+    @DisplayName("reservationPayment saves the payment and sends the event that confirms the reservation")
+    void reservationPayment_SendsEvent_WhenReservationIsPending() {
         mockReservation(ReservationStatus.PENDING);
 
         assertThat(paymentService.reservationPayment(createRequest(), USER).status()).isEqualTo(PaymentStatus.COMPLETED);
-        verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
-                reservation.status() == ReservationStatus.CONFIRMED && reservation.expectedTotalAmount().equals(new BigDecimal("351.00"))));
+        verify(paymentConfirmationProducer).sendPaymentConfirmation(argThat(event -> event.reservationId().equals(1L)
+                && event.amount().compareTo(new BigDecimal("351.00")) == 0));
     }
 
     @Test
@@ -110,16 +109,15 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("refundPayment refunds the payment and cancels the reservation")
-    void refundPayment_CancelsReservation_WhenPaymentBelongsToReservation() {
+    @DisplayName("refundPayment refunds the payment and sends the event that cancels the reservation")
+    void refundPayment_SendsEvent_WhenPaymentBelongsToReservation() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CONFIRMED);
 
         paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
 
         verify(paymentRepository).refund(eq(1L), any());
-        verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
-                reservation.status() == ReservationStatus.CANCELLED));
+        verify(paymentRefundProducer).sendPaymentRefund(argThat(event -> event.paymentId().equals(1L) && event.reservationId().equals(1L)));
     }
 
     @Test
@@ -164,15 +162,14 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("refundPayment refunds without changing the reservation when it was already cancelled")
-    void refundPayment_KeepsReservation_WhenReservationIsCancelled() {
+    @DisplayName("refundPayment refunds when the reservation was already cancelled")
+    void refundPayment_RefundsPayment_WhenReservationIsCancelled() {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(createPayment(1L)));
         mockReservation(ReservationStatus.CANCELLED);
 
         paymentService.refundPayment(new RefundRequestDTO(1L, 1L), USER);
 
         verify(paymentRepository).refund(eq(1L), any());
-        verify(reservationClient, never()).updateReservation(any());
     }
 
     @Test
