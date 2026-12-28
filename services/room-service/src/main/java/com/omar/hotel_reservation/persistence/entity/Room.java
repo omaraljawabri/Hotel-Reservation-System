@@ -1,5 +1,7 @@
-package com.omar.hotel_reservation.entities;
+package com.omar.hotel_reservation.persistence.entity;
 
+import com.omar.hotel_reservation.entities.RoomStatus;
+import com.omar.hotel_reservation.entities.RoomType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

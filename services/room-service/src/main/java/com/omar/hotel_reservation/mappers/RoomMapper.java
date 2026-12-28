@@ -3,7 +3,7 @@ package com.omar.hotel_reservation.mappers;
 import com.omar.hotel_reservation.application.dto.request.RoomRequestDTO;
 import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
 import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
-import com.omar.hotel_reservation.entities.Room;
+import com.omar.hotel_reservation.persistence.entity.Room;
 import org.springframework.stereotype.Service;
 
 @Service
