@@ -1,0 +1,56 @@
+@startuml c4-containers
+!include <C4/C4_Container>
+
+title C4 level 2: containers of the Hotel Reservation System, requests
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 80
+skinparam ranksep 80
+skinparam wrapWidth 300
+skinparam maxMessageSize 240
+HIDE_STEREOTYPE()
+
+Person(client, "Guest or administrator", "Uses the API", $type="Person")
+Container_Ext(keycloak, "Keycloak", "Keycloak 26.8", "Keeps the accounts and permissions.\nThe gateway and the services validate\nthe tokens that it signs")
+
+Boundary(system, "Hotel Reservation System", "Software system") {
+  Container(gateway, "gateway-service", "Spring Cloud Gateway", "The only entrance for clients:\nvalidates the token and routes\nthe request to the right service")
+
+  Boundary(platform, "Used by all the services", "Group") {
+    Container(config, "config-service", "Spring Cloud Config", "Delivers the settings\nwhen a service starts")
+    Container(discovery, "discovery-service", "Eureka", "Knows the address\nof each service")
+  }
+
+  Boundary(business, "Business services, each one with its own database", "Java 21, Spring Boot 4") {
+    Container(payment, "payment-service", "Spring MVC", "Payments and refunds")
+    Container(reservation, "reservation-service", "Spring MVC", "Reservations, availability\nand total of the stay")
+    Container(room, "room-service", "Spring MVC", "Rooms and their prices")
+    Container(hotel, "hotel-service", "Spring MVC", "Hotels")
+
+    ContainerDb(paymentDb, "payment database", "PostgreSQL 17", "Payments and\nevents to send")
+    ContainerDb(reservationDb, "reservation database", "PostgreSQL 17", "Reservations and\nevents to send")
+    ContainerDb(roomDb, "room database", "PostgreSQL 17", "Rooms")
+    ContainerDb(hotelDb, "hotel database", "PostgreSQL 17", "Hotels")
+  }
+}
+
+Rel_R(client, keycloak, "Registers and logs in", "OpenID Connect")
+Rel_D(client, gateway, "Uses the API", "HTTP/JSON")
+Lay_R(gateway, config)
+Lay_R(config, discovery)
+Rel_D(gateway, business, "Routes\nby path", "HTTP")
+
+Rel_D(payment, reservation, "Reads the reservation", "HTTP")
+Rel_D(payment, room, "Reads the room", "HTTP")
+Rel_D(payment, hotel, "Reads\nthe hotel", "HTTP")
+Rel_D(reservation, room, "Reads the rooms", "HTTP")
+Rel_D(reservation, hotel, "Reads the hotel", "HTTP")
+Rel_D(room, hotel, "Reads the hotel", "HTTP")
+
+Rel_L(payment, paymentDb, "Reads and writes", "JDBC")
+Rel_L(reservation, reservationDb, "Reads and writes", "JDBC")
+Rel_L(room, roomDb, "Reads and writes", "JDBC")
+Rel_L(hotel, hotelDb, "Reads and writes", "JDBC")
+
+@enduml

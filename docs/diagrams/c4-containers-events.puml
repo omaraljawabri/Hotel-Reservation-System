@@ -1,0 +1,44 @@
+@startuml c4-containers-events
+!include <C4/C4_Container>
+
+title C4 level 2: containers of the Hotel Reservation System, events
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 120
+skinparam ranksep 100
+skinparam wrapWidth 300
+skinparam maxMessageSize 240
+HIDE_STEREOTYPE()
+
+AddRelTag("event", $lineStyle = DashedLine())
+
+Boundary(system, "Hotel Reservation System", "Software system") {
+  Container(reservation, "reservation-service", "Java 21, Spring Boot 4", "Saves each event in its database\nwith the change that caused it,\nand sends it afterwards")
+  Container(payment, "payment-service", "Java 21, Spring Boot 4", "Saves each event in its database\nwith the change that caused it,\nand sends it afterwards")
+
+  ContainerQueue(reservationTopics, "Reservation events", "Kafka topics", "confirm-reservation-topic\ncancel-reservation-topic\nexpire-reservation-topic")
+  ContainerQueue(refusedTopic, "Refused payments", "Kafka topic", "payment-refused-topic")
+  ContainerQueue(paymentTopics, "Payment events", "Kafka topics", "payment-confirmation-topic\npayment-refund-topic")
+
+  Container(notification, "notification-service", "Java 21, Spring Boot 4", "Writes and sends the emails")
+  ContainerDb(notificationDb, "notification database", "MongoDB 8", "Notifications sent")
+}
+
+System_Ext(email, "Email server", "MailDev when running locally", $type="External system")
+
+Lay_R(reservation, payment)
+Lay_R(reservationTopics, refusedTopic)
+Lay_R(refusedTopic, paymentTopics)
+
+Rel_D(reservation, reservationTopics, "Reservation confirmed,\ncancelled or expired", $tags="event")
+Rel_D(reservation, refusedTopic, "The reservation can't\nbe confirmed anymore", $tags="event")
+Rel_U(refusedTopic, payment, "Refunds the payment", $tags="event")
+Rel_D(payment, paymentTopics, "Payment confirmed\nor refunded", $tags="event")
+Rel_U(paymentTopics, reservation, "Confirms or cancels\nthe reservation", $tags="event")
+Rel_D(reservationTopics, notification, "Tells the guest", $tags="event")
+Rel_D(paymentTopics, notification, "Tells the guest", $tags="event")
+Rel_R(notification, notificationDb, "Writes", "MongoDB")
+Rel_D(notification, email, "Sends", "SMTP")
+
+@enduml
