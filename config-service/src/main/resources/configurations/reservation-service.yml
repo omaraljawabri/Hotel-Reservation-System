@@ -54,5 +54,6 @@ hotel-reservation:
     # Prazo para pagar antes de o quarto voltar a ficar disponível
     expiration: ${RESERVATION_EXPIRATION:30m}
     expiration-interval: 30s
+    expiration-initial-delay: 1m
   outbox:
     interval: 500ms
