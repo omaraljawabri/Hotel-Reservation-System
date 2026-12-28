@@ -85,7 +85,7 @@ public class RoomController {
         return ResponseEntity.ok(roomService.findRoomsByHotelId(hotelId, page, quantity));
     }
 
-    @Operation(summary = "This endpoint is responsible for get all rooms available by hotel id",
+    @Operation(summary = "This endpoint is responsible for get all rooms in operation by hotel id, no matter their reservations",
             method = "GET",
             description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
     @ApiResponses(value = {

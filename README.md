@@ -10,8 +10,8 @@ A hotel reservation system project based on  microservices architecture using Sp
 - **Hotel Service**: This service is responsible for handling hotel data. 
 - **Notification Service**: This service is basically responsible for sending emails with important informations about reservations, payments, etc.
 - **Payment Service**: This service is responsible for handling payment data.
-- **Reservation Service**: This service is responsible for handling reservation data.
-- **Room Service**: This service is responsible for handling room data.
+- **Reservation Service**: This service is responsible for handling reservation data. It knows which rooms are available in a period, calculates the total of the stay and doesn't allow two reservations of the same room at the same time.
+- **Room Service**: This service is responsible for handling room data, like the price per night and if the room is in operation or under maintenance.
 
 ## 🔑 Authentication and authorization
 Keycloak manages the users: registration, email verification, login and password recovery. The gateway and the services only validate the tokens it issues.
@@ -79,7 +79,7 @@ The services read the `.env` file from the repository root and use `localhost` a
 
 ### Smoke test
 
-With all the containers running, `./scripts/smoke-test.sh` goes through the complete flow: register, email confirmation, login, permissions, reservation, payment and cancellation.
+With all the containers running, `./scripts/smoke-test.sh` goes through the complete flow: register, email confirmation, login, permissions, available rooms, reservation, payment and cancellation.
 
 The emails sent by the application can be seen in MailDev: http://localhost:1080
 

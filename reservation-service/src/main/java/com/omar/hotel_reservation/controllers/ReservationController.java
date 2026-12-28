@@ -2,6 +2,7 @@ package com.omar.hotel_reservation.controllers;
 
 import com.omar.hotel_reservation.dtos.request.ReservationPutRequestDTO;
 import com.omar.hotel_reservation.dtos.request.ReservationRequestDTO;
+import com.omar.hotel_reservation.dtos.response.AvailableRoomResponseDTO;
 import com.omar.hotel_reservation.dtos.response.ReservationGetResponseDTO;
 import com.omar.hotel_reservation.dtos.response.ReservationResponseDTO;
 import com.omar.hotel_reservation.dtos.response.UserReservationResponseDTO;
@@ -17,13 +18,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.FutureOrPresent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -79,6 +83,8 @@ public class ReservationController {
             description = "Needs ROLE_ADMIN or ROLE_SERVICE to be accessed")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
+            @ApiResponse(responseCode = "400", description = "Bad request",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "403", description = "Forbidden"),
             @ApiResponse(responseCode = "404", description = "Not found",
@@ -137,6 +143,27 @@ public class ReservationController {
     @GetMapping("/me/confirmed")
     public ResponseEntity<List<UserReservationResponseDTO>> findMyConfirmedReservations(@Parameter(hidden = true) JwtAuthenticationToken authentication){
         return ResponseEntity.ok(reservationService.findConfirmedByUserId(AuthenticatedUser.from(authentication).id()));
+    }
+
+    @Operation(summary = "This endpoint is responsible for get the rooms of a hotel available in a period, with the total of the stay",
+            method = "GET",
+            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Operation successful"),
+            @ApiResponse(responseCode = "400", description = "Bad request",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "404", description = "Not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessage.class))),
+            @ApiResponse(responseCode = "500", description = "Error during operation(Internal server error)")
+    })
+    @GetMapping("/available-rooms")
+    public ResponseEntity<List<AvailableRoomResponseDTO>> findAvailableRooms(
+            @RequestParam Long hotelId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @FutureOrPresent(message = "Date of check in can't be in the past") LocalDate checkInDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate
+    ){
+        return ResponseEntity.ok(reservationService.findAvailableRooms(hotelId, checkInDate, checkOutDate));
     }
 
     @Operation(summary = "This endpoint is responsible for get a reservation by their id",

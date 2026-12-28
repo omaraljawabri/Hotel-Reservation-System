@@ -135,7 +135,7 @@ has_role() {
 
 create_room() {
     request 201 POST /room "$ADMIN_TOKEN" "$(jq -n --argjson hotel "$HOTEL_ID" --argjson number "$1" \
-        '{roomNumber: $number, hotelId: $hotel, capacity: 2, type: "DOUBLE", status: "AVAILABLE"}')"
+        '{roomNumber: $number, hotelId: $hotel, capacity: 2, type: "DOUBLE", status: "AVAILABLE", pricePerNight: 175.50, currency: "BRL"}')"
     jq -r .id <<< "$BODY"
 }
 
@@ -151,9 +151,10 @@ assert_reservation() {
     assert_field .status "$2" "status da reserva $1"
 }
 
-assert_room() {
-    request 200 GET "/room/$1" "$USER_TOKEN"
-    assert_field .status "$2" "status do quarto $1"
+# assert_available QUARTO true|false: o hotel pode ter outros quartos, vindos dos dados de exemplo
+assert_available() {
+    request 200 GET "/reservation/available-rooms?hotelId=$HOTEL_ID&checkInDate=$CHECK_IN&checkOutDate=$CHECK_OUT" "$USER_TOKEN"
+    assert_field "any(.[]; .id == $1)" "$2" "quarto $1 disponível"
 }
 
 [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ] || fail "defina ADMIN_EMAIL e ADMIN_PASSWORD no arquivo .env"
@@ -186,7 +187,7 @@ step "Aguardando as chamadas entre os serviços"
 wait_for_route 404 POST /reservation "$USER_TOKEN" "$(jq -n --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
     '{hotelId: 1, roomId: 0, checkInDate: $in, checkOutDate: $out}')"
 wait_for_route 404 POST /payment "$USER_TOKEN" \
-    '{"reservationId": 0, "amount": 1.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}'
+    '{"reservationId": 0, "paymentMethod": "CREDIT_CARD"}'
 
 step "Conferindo a documentação"
 for service in hotel payment reservation room; do
@@ -208,27 +209,32 @@ ADMIN_TOKEN="$(login "$ADMIN_EMAIL" "$ADMIN_PASSWORD")"
 request 201 POST /hotel "$ADMIN_TOKEN" \
     '{"name": "Smoke Hotel", "country": "Brasil", "state": "GO", "city": "Goiânia", "status": "ACTIVE"}'
 HOTEL_ID="$(jq -r .id <<< "$BODY")"
-wait_for_route 404 POST /room "$ADMIN_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}'
+wait_for_route 404 POST /room "$ADMIN_TOKEN" '{"roomNumber": 1, "hotelId": 0, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE", "pricePerNight": 1, "currency": "BRL"}'
 PAID_ROOM="$(create_room 101)"
 CANCELLED_ROOM="$(create_room 102)"
 
 step "Reservando e pagando"
 request 404 POST /reservation "$USER_TOKEN" "$(jq -n --arg in "$CHECK_IN" --arg out "$CHECK_OUT" \
     '{hotelId: 0, roomId: 0, checkInDate: $in, checkOutDate: $out}')"
+assert_available "$PAID_ROOM" true
+TOTAL="$(jq -r --argjson room "$PAID_ROOM" '.[] | select(.id == $room) | .totalAmount' <<< "$BODY")"
 PAID_RESERVATION="$(create_reservation "$PAID_ROOM")"
 assert_reservation "$PAID_RESERVATION" PENDING
-assert_room "$PAID_ROOM" RESERVED
+assert_available "$PAID_ROOM" false
+request 400 POST /reservation "$USER_TOKEN" "$(jq -n --argjson hotel "$HOTEL_ID" --argjson room "$PAID_ROOM" \
+    --arg in "$CHECK_IN" --arg out "$CHECK_OUT" '{hotelId: $hotel, roomId: $room, checkInDate: $in, checkOutDate: $out}')"
 request 200 POST /payment "$USER_TOKEN" "$(jq -n --argjson reservation "$PAID_RESERVATION" \
-    '{reservationId: $reservation, amount: 350.00, currency: "BRL", paymentMethod: "CREDIT_CARD"}')"
+    '{reservationId: $reservation, paymentMethod: "CREDIT_CARD"}')"
+assert_field .amount "$TOTAL" "valor pago"
 assert_reservation "$PAID_RESERVATION" CONFIRMED
-assert_room "$PAID_ROOM" OCCUPIED
 
 step "Reservando e cancelando"
 CANCELLED_RESERVATION="$(create_reservation "$CANCELLED_ROOM")"
+assert_available "$CANCELLED_ROOM" false
 request 200 POST "/reservation/cancel/$CANCELLED_RESERVATION" "$USER_TOKEN"
 request 400 POST "/reservation/cancel/$CANCELLED_RESERVATION" "$USER_TOKEN"
 assert_reservation "$CANCELLED_RESERVATION" CANCELLED
-assert_room "$CANCELLED_ROOM" AVAILABLE
+assert_available "$CANCELLED_ROOM" true
 
 step "Conferindo os e-mails"
 for subject in "Confirm reservation" "Payment confirmation" "Cancel reservation"; do

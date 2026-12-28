@@ -71,6 +71,12 @@ public class RoomService {
         if (roomPutRequestDTO.status() != null){
             room.setStatus(roomPutRequestDTO.status());
         }
+        if (roomPutRequestDTO.pricePerNight() != null){
+            room.setPricePerNight(roomPutRequestDTO.pricePerNight());
+        }
+        if (roomPutRequestDTO.currency() != null){
+            room.setCurrency(roomPutRequestDTO.currency());
+        }
         return room;
     }
 

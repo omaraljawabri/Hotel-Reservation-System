@@ -43,7 +43,7 @@ public class SecurityConfigurations {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(AUTH_WHITE_LIST).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/room").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/room").hasAnyRole("ADMIN", "SERVICE")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/room").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

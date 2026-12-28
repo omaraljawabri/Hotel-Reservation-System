@@ -6,6 +6,8 @@ import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+
 @Service
 public class ReservationMapper {
 
@@ -32,6 +34,8 @@ public class ReservationMapper {
                 reservation.getCheckOutDate(),
                 reservation.getBookingDate(),
                 reservation.getStatus(),
+                reservation.getTotalAmount(),
+                reservation.getCurrency(),
                 toGuestResponse(reservation),
                 hotelResponseDTO,
                 roomResponseDTO
@@ -49,6 +53,8 @@ public class ReservationMapper {
                 reservation.getCheckOutDate(),
                 reservation.getBookingDate(),
                 reservation.getStatus(),
+                reservation.getTotalAmount(),
+                reservation.getCurrency(),
                 hotelResponseDTO,
                 roomResponseDTO
         );
@@ -65,7 +71,22 @@ public class ReservationMapper {
                 reservation.getBookingDate(),
                 reservation.getCancellationDate(),
                 reservation.getStatus(),
+                reservation.getTotalAmount(),
+                reservation.getCurrency(),
                 toGuestResponse(reservation)
+        );
+    }
+
+    public AvailableRoomResponseDTO toAvailableRoomResponse(RoomResponseDTO roomResponseDTO, BigDecimal totalAmount){
+        return new AvailableRoomResponseDTO(
+                roomResponseDTO.id(),
+                roomResponseDTO.roomNumber(),
+                roomResponseDTO.hotelId(),
+                roomResponseDTO.capacity(),
+                roomResponseDTO.type(),
+                roomResponseDTO.pricePerNight(),
+                totalAmount,
+                roomResponseDTO.currency()
         );
     }
 

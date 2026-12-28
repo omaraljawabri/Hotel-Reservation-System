@@ -100,7 +100,7 @@ class HotelClientIT extends AbstractIntegrationTest {
         for (int i = 0; i < 10; i++) {
             mockMvc.perform(post("/api/v1/room").header("Authorization", bearerToken("ADMIN"))
                             .contentType(MediaType.APPLICATION_JSON).content("""
-                                    {"roomNumber": 900, "hotelId": 503, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE"}
+                                    {"roomNumber": 900, "hotelId": 503, "capacity": 2, "type": "DOUBLE", "status": "AVAILABLE", "pricePerNight": 175.50, "currency": "BRL"}
                                     """))
                     .andExpect(status().isServiceUnavailable())
                     .andExpect(jsonPath("$.statusCode").value(503));

@@ -18,6 +18,8 @@ x-healthcheck: &healthcheck
 
 x-java-environment: &java-environment
   JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1 -Xss512k
+  # Define qual é o dia de hoje nas regras de entrada, cancelamento e reembolso
+  TZ: America/Sao_Paulo
 
 x-client-environment: &client-environment
   <<: *java-environment

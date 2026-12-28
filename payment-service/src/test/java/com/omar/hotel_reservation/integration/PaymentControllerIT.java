@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.http.HttpHeaders;
@@ -80,16 +81,18 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     private RoomClient roomClient;
 
     @Test
-    @DisplayName("reservationPayment saves the payment and publishes the confirmation topic")
+    @DisplayName("reservationPayment charges the total of the reservation, no matter what the client sends, and publishes the topic")
     void reservationPayment_PublishesTopic_WhenReservationIsPending() throws Exception {
         mockClients(ReservationStatus.PENDING);
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "amount": 0.01, "currency": "USD", "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.amount").value(351.00))
+                .andExpect(jsonPath("$.currency").value("BRL"))
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         ConsumerRecord<String, String> message = consume("payment-confirmation-topic");
@@ -105,7 +108,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken(UUID.randomUUID(), role))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().is(status));
     }
@@ -117,7 +120,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         List<Integer> statuses = performAtTheSameTime(() -> mockMvc.perform(post(ROOT_URL)
                 .header("Authorization", bearerToken("USER")).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                        {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                         """.formatted(RESERVATION_ID))).andReturn().getResponse().getStatus());
 
         assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 400);
@@ -163,25 +166,26 @@ class PaymentControllerIT extends AbstractIntegrationTest {
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.statusCode").value(503));
     }
 
-    @Test
-    @DisplayName("reservationPayment returns 404 when the room no longer exists")
-    void reservationPayment_Returns404_WhenRoomNoLongerExists() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {400, 404})
+    @DisplayName("reservationPayment returns the same status and saves nothing when reservation-service refuses the change")
+    void reservationPayment_ReturnsSameStatus_WhenReservationIsRefused(int status) throws Exception {
         mockClients(ReservationStatus.PENDING);
-        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.NOT_FOUND,
-                "Not Found", HttpHeaders.EMPTY, new byte[0], null))).when(roomClient).updateRoom(any());
+        doThrow(new NoFallbackAvailableException("No fallback available", HttpClientErrorException.create(HttpStatus.valueOf(status),
+                "Refused", HttpHeaders.EMPTY, new byte[0], null))).when(reservationClient).updateReservation(any());
 
         mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"reservationId": %d, "amount": 350.00, "currency": "BRL", "paymentMethod": "CREDIT_CARD"}
+                                {"reservationId": %d, "paymentMethod": "CREDIT_CARD"}
                                 """.formatted(RESERVATION_ID)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.statusCode").value(404));
+                .andExpect(status().is(status))
+                .andExpect(jsonPath("$.statusCode").value(status));
         assertThat(repository.count()).isZero();
     }
 
@@ -199,12 +203,12 @@ class PaymentControllerIT extends AbstractIntegrationTest {
         LocalDate checkIn = LocalDate.now().plusDays(10);
         when(reservationClient.findReservationById(RESERVATION_ID)).thenReturn(Optional.of(
                 new ReservationResponseDTO(RESERVATION_ID, 1L, 1L, USER_ID, checkIn, checkIn.plusDays(2), null, null, status,
-                        new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
+                        new BigDecimal("351.00"), "BRL", new GuestResponseDTO("Ana", "Silva", "ana@example.com"))));
         when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         when(roomClient.findRoomById(1L)).thenAnswer(invocation -> {
             Thread.sleep(200);
-            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.RESERVED));
+            return Optional.of(new RoomResponseDTO(1L, 101, 1L, 2, RoomType.DOUBLE, RoomStatus.AVAILABLE));
         });
     }
 
