@@ -58,7 +58,7 @@ class OutboxServiceIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setup(){
-        repository.deleteAll();
+        repository.deleteAllInBatch();
     }
 
     @Test

@@ -50,7 +50,7 @@ public class OutboxService {
     }
 
     // Stops at the first failure to keep the order. An event can be sent twice, so the consumers must accept repetition
-    @Scheduled(fixedDelayString = "${hotel-reservation.outbox.interval}")
+    @Scheduled(initialDelayString = "${hotel-reservation.outbox.interval}", fixedDelayString = "${hotel-reservation.outbox.interval}")
     @Transactional
     public void dispatch() {
         for (OutboxEvent event : repository.findTop100ByOrderById()) {
