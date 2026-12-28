@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.exceptions;
+package com.omar.hotel_reservation.shared.exception;
 
 public class EntityDoesntBelongException extends RuntimeException {
     public EntityDoesntBelongException(String message) {

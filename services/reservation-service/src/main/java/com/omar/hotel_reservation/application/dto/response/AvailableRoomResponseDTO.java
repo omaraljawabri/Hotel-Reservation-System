@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.application.dto.response;
 
-import com.omar.hotel_reservation.utils.RoomType;
+import com.omar.hotel_reservation.shared.enums.RoomType;
 
 import java.math.BigDecimal;
 

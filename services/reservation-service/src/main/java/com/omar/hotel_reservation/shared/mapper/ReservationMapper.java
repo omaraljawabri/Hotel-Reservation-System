@@ -1,11 +1,11 @@
-package com.omar.hotel_reservation.mappers;
+package com.omar.hotel_reservation.shared.mapper;
 
 import com.omar.hotel_reservation.application.dto.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.application.dto.response.*;
 import com.omar.hotel_reservation.configuration.security.AuthenticatedUser;
-import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.messaging.reservation.ReservationKafka;
 import com.omar.hotel_reservation.persistence.entity.Reservation;
+import com.omar.hotel_reservation.shared.enums.Status;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;

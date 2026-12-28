@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.utils;
+package com.omar.hotel_reservation.shared.enums;
 
 public enum RoomType {
     SINGLE,

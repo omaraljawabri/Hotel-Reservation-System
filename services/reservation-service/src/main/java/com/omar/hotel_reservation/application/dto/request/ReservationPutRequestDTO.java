@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.application.dto.request;
 
-import com.omar.hotel_reservation.entities.Status;
+import com.omar.hotel_reservation.shared.enums.Status;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
