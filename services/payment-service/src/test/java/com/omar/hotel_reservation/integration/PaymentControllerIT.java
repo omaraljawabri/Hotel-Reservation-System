@@ -107,7 +107,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"USER, 404", "ADMIN, 200", "SERVICE, 403"})
+    @CsvSource({"USER, 404", "ADMIN, 200", "payment-service, 403"})
     @DisplayName("reservationPayment is denied to other users and to services")
     void reservationPayment_ReturnsPayment_WhenCallerHasAccess(String role, int status) throws Exception {
         mockClients(ReservationStatus.PENDING);
@@ -134,7 +134,7 @@ class PaymentControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"USER, 404", "ADMIN, 200", "SERVICE, 403"})
+    @CsvSource({"USER, 404", "ADMIN, 200", "payment-service, 403"})
     @DisplayName("refundPayment is denied to other users and to services")
     void refundPayment_RefundsPayment_WhenCallerHasAccess(String role, int status) throws Exception {
         mockClients(ReservationStatus.CONFIRMED);
