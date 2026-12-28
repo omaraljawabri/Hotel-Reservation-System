@@ -96,6 +96,47 @@ class PaymentConsumerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("reservation is cancelled and never confirmed when the refund arrives before the confirmation")
+    void consume_CancelsReservation_WhenRefundArrivesFirst() {
+        Long paymentId = IDS.incrementAndGet();
+        Reservation reservation = save(Status.PENDING, null);
+
+        publish(REFUND, reservation.getId(), paymentId, "351.00");
+        awaitStatus(reservation, Status.CANCELLED);
+        publish(CONFIRMATION, reservation.getId(), paymentId, "351.00");
+        waitForNextMessages();
+
+        assertThat(repository.findById(reservation.getId()).orElseThrow().getStatus()).isEqualTo(Status.CANCELLED);
+        assertThat(refused(paymentId)).isZero();
+    }
+
+    @Test
+    @DisplayName("reservation confirmed by an ADMIN is kept when a payment with another total is refused and refunded")
+    void consume_KeepsReservation_WhenItWasConfirmedByAdmin() {
+        Long paymentId = IDS.incrementAndGet();
+        Reservation reservation = save(Status.CONFIRMED, null);
+
+        publish(CONFIRMATION, reservation.getId(), paymentId, "100.00");
+        await().atMost(Duration.ofSeconds(20)).until(() -> refused(paymentId) == 1);
+        publish(REFUND, reservation.getId(), paymentId, "100.00");
+        waitForNextMessages();
+
+        assertThat(repository.findById(reservation.getId()).orElseThrow().getStatus()).isEqualTo(Status.CONFIRMED);
+    }
+
+    @Test
+    @DisplayName("repeated confirmation isn't refused after the user cancels the reservation")
+    void consume_IgnoresConfirmation_WhenItIsRepeatedAfterCancellation() {
+        Long paymentId = IDS.incrementAndGet();
+        Reservation reservation = save(Status.CANCELLED, paymentId);
+
+        publish(CONFIRMATION, reservation.getId(), paymentId, "351.00");
+        waitForNextMessages();
+
+        assertThat(refused(paymentId)).isZero();
+    }
+
+    @Test
     @DisplayName("payment of a reservation that doesn't exist is refused")
     void consume_RefusesPayment_WhenReservationDoesntExist() {
         Long paymentId = IDS.incrementAndGet();
