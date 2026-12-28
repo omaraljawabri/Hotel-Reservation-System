@@ -1,8 +1,8 @@
 package com.omar.hotel_reservation.integration;
 
 import java.util.stream.LongStream;
+import com.omar.hotel_reservation.application.dto.response.HotelResponseDTO;
 import com.omar.hotel_reservation.clients.HotelClient;
-import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
 import com.omar.hotel_reservation.repositories.RoomRepository;
 import com.omar.hotel_reservation.utils.Category;
 import com.omar.hotel_reservation.utils.Status;
