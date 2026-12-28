@@ -1,5 +1,6 @@
 package com.omar.hotel_reservation.integration;
 
+import com.jayway.jsonpath.JsonPath;
 import com.omar.hotel_reservation.clients.HotelClient;
 import com.omar.hotel_reservation.clients.RoomClient;
 import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
@@ -7,10 +8,10 @@ import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.repositories.ReservationRepository;
+import com.omar.hotel_reservation.services.ReservationExpirationService;
 import com.omar.hotel_reservation.utils.*;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.DisplayName;
@@ -68,6 +69,9 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     @Autowired
     private ReservationRepository repository;
 
+    @Autowired
+    private ReservationExpirationService expirationService;
+
     @MockitoBean
     private HotelClient hotelClient;
 
@@ -80,7 +84,7 @@ class ReservationControllerIT extends AbstractIntegrationTest {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
         LocalDate checkIn = LocalDate.now().plusDays(10);
 
-        mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
+        String response = mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"hotelId": 1, "roomId": 1, "checkInDate": "%s", "checkOutDate": "%s"}
                                 """.formatted(checkIn, checkIn.plusDays(2))))
@@ -89,11 +93,14 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.userId").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.guest.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.totalAmount").value(351.00))
-                .andExpect(jsonPath("$.currency").value("BRL"));
+                .andExpect(jsonPath("$.currency").value("BRL"))
+                .andExpect(jsonPath("$.expiresAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
 
-        ConsumerRecord<String, String> message = consume("confirm-reservation-topic");
+        Integer id = JsonPath.read(response, "$.id");
+        ConsumerRecord<String, String> message = consume("confirm-reservation-topic", "\"reservationId\":" + id + ",");
         assertThat(message.value()).contains("ana@example.com", "\"checkInDate\":\"" + checkIn + "\"");
-        assertThat(new String(message.headers().lastHeader("__TypeId__").value())).isEqualTo("reservationKafka");
+        assertThat(UUID.fromString(new String(message.headers().lastHeader("eventId").value()))).isNotNull();
     }
 
     @ParameterizedTest(name = "check in {0} days from now, check out {1} days from now")
@@ -142,8 +149,8 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"USER, 403", "ADMIN, 200", "SERVICE, 200"})
-    @DisplayName("updateReservation is allowed only to ADMIN and SERVICE")
+    @CsvSource({"USER, 403", "ADMIN, 200", "SERVICE, 403"})
+    @DisplayName("updateReservation is allowed only to ADMIN")
     void updateReservation_ConfirmsReservation_WhenCallerHasAccess(String role, int status) throws Exception {
         Long id = repository.save(createReservation(Status.PENDING)).getId();
 
@@ -228,17 +235,6 @@ class ReservationControllerIT extends AbstractIntegrationTest {
 
         assertThat(update("{\"id\": %d, \"status\": \"PENDING\"}".formatted(id))).isEqualTo(400);
         assertThat(repository.findById(id).orElseThrow().getStatus()).isEqualTo(Status.CONFIRMED);
-    }
-
-    @ParameterizedTest(name = "{0} {1} -> {2}")
-    @CsvSource({"351, BRL, 200", "350.99, BRL, 400", "351.00, USD, 400"})
-    @DisplayName("updateReservation confirms only when the total is the one that was paid")
-    void updateReservation_ReturnsStatus_WhenTotalIsSent(String amount, String currency, int status) throws Exception {
-        Long id = repository.save(createReservation(Status.PENDING)).getId();
-
-        assertThat(update("""
-                {"id": %d, "status": "CONFIRMED", "expectedTotalAmount": %s, "expectedCurrency": "%s"}
-                """.formatted(id, amount, currency))).isEqualTo(status);
     }
 
     @Test
@@ -353,6 +349,27 @@ class ReservationControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("reservation that wasn't paid in time expires and the others are kept, even if one of them fails")
+    void expireReservations_CancelsReservation_WhenItWasNotPaidInTime() throws Exception {
+        mockHotelAndRoom(RoomStatus.AVAILABLE);
+        Reservation failing = saveWithDeadline(Status.PENDING, -2);
+        Reservation expired = saveWithDeadline(Status.PENDING, -1);
+        Reservation paid = saveWithDeadline(Status.CONFIRMED, -1);
+        Reservation pending = saveWithDeadline(Status.PENDING, 10);
+        when(roomClient.findRoomById(failing.getRoomId())).thenThrow(new NoFallbackAvailableException("No fallback available", new IOException()));
+
+        expirationService.expireReservations();
+
+        assertThat(findStatus(failing)).isEqualTo(Status.PENDING);
+        assertThat(findStatus(expired)).isEqualTo(Status.CANCELLED);
+        assertThat(findStatus(paid)).isEqualTo(Status.CONFIRMED);
+        assertThat(findStatus(pending)).isEqualTo(Status.PENDING);
+        assertThat(consume("expire-reservation-topic", "\"reservationId\":" + expired.getId() + ",").key()).isEqualTo(expired.getId().toString());
+        assertThat(reserve(expired.getRoomId(), expired.getCheckInDate(), expired.getCheckOutDate())).isEqualTo(201);
+        repository.deleteById(failing.getId());
+    }
+
+    @Test
     @DisplayName("cancelReservation releases the period for another reservation")
     void cancelReservation_ReleasesPeriod_WhenReservationIsCancelled() throws Exception {
         mockHotelAndRoom(RoomStatus.AVAILABLE);
@@ -414,6 +431,16 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json)).andReturn().getResponse().getStatus();
     }
 
+    private Reservation saveWithDeadline(Status status, int minutesFromNow){
+        Reservation reservation = createReservation(status);
+        reservation.setExpiresAt(LocalDateTime.now().plusMinutes(minutesFromNow));
+        return repository.save(reservation);
+    }
+
+    private Status findStatus(Reservation reservation){
+        return repository.findById(reservation.getId()).orElseThrow().getStatus();
+    }
+
     private int reserve(Long roomId, LocalDate checkIn, LocalDate checkOut) throws Exception {
         return mockMvc.perform(post(ROOT_URL).header("Authorization", bearerToken("USER"))
                 .contentType(MediaType.APPLICATION_JSON).content("""
@@ -428,16 +455,23 @@ class ReservationControllerIT extends AbstractIntegrationTest {
                 .bookingDate(LocalDateTime.now()).status(status).totalAmount(PRICE.multiply(BigDecimal.TWO)).currency("BRL").build();
     }
 
-    private ConsumerRecord<String, String> consume(String topic){
+    // The topics are shared by the tests, so each one looks for its own event
+    private ConsumerRecord<String, String> consume(String topic, String content){
         Map<String, Object> properties = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(properties, new StringDeserializer(), new StringDeserializer())) {
             consumer.subscribe(List.of(topic));
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(15));
-            assertThat(records.count()).isPositive();
-            return records.iterator().next();
+            LocalDateTime deadline = LocalDateTime.now().plusSeconds(20);
+            while (LocalDateTime.now().isBefore(deadline)) {
+                for (ConsumerRecord<String, String> message : consumer.poll(Duration.ofSeconds(1))) {
+                    if (message.value().contains(content)) {
+                        return message;
+                    }
+                }
+            }
         }
+        throw new AssertionError("No message with " + content + " in " + topic);
     }
 }

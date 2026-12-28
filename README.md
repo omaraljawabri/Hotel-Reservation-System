@@ -24,8 +24,13 @@ Keycloak manages the users: registration, email verification, login and password
 Following a microservices architecture, each service in this project has its own database. The databases used by the services are PostgreSQL as SQL database and MongoDB as NOSQL database. The services **hotel-service**, **payment-service**, **reservation-service** and **room-service** used PostgreSQL as the database and FlyWay for database migrations. While **notification-service** used MongoDB as database.
 
 ## Communication between microservices
-- **Asynchronous**: every message to **notification-service** goes through Apache Kafka.
-- **Synchronous**: the other services call each other directly over HTTP, using Spring HTTP Service Clients. The address comes from Eureka and the load is balanced by Spring Cloud LoadBalancer.
+- **Asynchronous**: events go through Apache Kafka. They are used for the emails sent by **notification-service** and for the payments:
+  1. **payment-service** saves the payment and publishes the confirmation. The answer doesn't wait for the reservation.
+  2. **reservation-service** confirms the reservation. If it was cancelled, expired or changed meanwhile, the payment is refused.
+  3. **payment-service** refunds a refused payment.
+- **Synchronous**: when an answer is needed right away, the services call each other directly over HTTP, using Spring HTTP Service Clients. The address comes from Eureka and the load is balanced by Spring Cloud LoadBalancer.
+
+The events are saved in the database of the service, in the same transaction as the change (transactional outbox), and sent to Kafka afterwards. They aren't lost when Kafka is unavailable, and an event consumed twice has no effect the second time. A message that can't be processed goes to the `<topic>-dlt` topic.
 
 All synchronous calls have a time limit and a circuit breaker (Resilience4j). When a required service is unavailable, the answer is `503`.
 
@@ -58,6 +63,7 @@ The values in `.env.example` are for local development only. The `.env` file is 
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Account of the Keycloak console |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First user with the ADMIN role |
 | `ROOM_SERVICE_CLIENT_SECRET`, `RESERVATION_SERVICE_CLIENT_SECRET`, `PAYMENT_SERVICE_CLIENT_SECRET` | Credentials used by each service to call the others |
+| `RESERVATION_EXPIRATION` | How long a reservation waits for the payment before the room becomes available again (`30m` by default) |
 | `APP_BASE_URL` | Public address of the gateway |
 | `MAIL_FROM` | Sender of the emails |
 

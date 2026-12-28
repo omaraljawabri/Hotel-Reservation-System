@@ -80,7 +80,7 @@ public class ReservationController {
 
     @Operation(summary = "This endpoint is responsible for update a reservation",
             method = "PUT",
-            description = "Needs ROLE_ADMIN or ROLE_SERVICE to be accessed")
+            description = "Needs ROLE_ADMIN to be accessed")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "400", description = "Bad request",

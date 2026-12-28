@@ -1,11 +1,8 @@
 package com.omar.hotel_reservation.kafka;
 
+import com.omar.hotel_reservation.services.OutboxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.messaging.Message;
-import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,14 +10,10 @@ import org.springframework.stereotype.Service;
 @Log4j2
 public class PaymentRefundProducer {
 
-    private final KafkaTemplate<String, PaymentKafka> kafkaTemplate;
+    private final OutboxService outboxService;
 
     public void sendPaymentRefund(PaymentKafka paymentKafka){
         log.info("Sending payment refund");
-        Message<PaymentKafka> message = MessageBuilder
-                .withPayload(paymentKafka)
-                .setHeader(KafkaHeaders.TOPIC, "payment-refund-topic")
-                .build();
-        kafkaTemplate.send(message);
+        outboxService.enqueue("payment-refund-topic", paymentKafka.reservationId(), paymentKafka);
     }
 }

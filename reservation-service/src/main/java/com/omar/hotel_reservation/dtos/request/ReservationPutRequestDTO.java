@@ -4,7 +4,6 @@ import com.omar.hotel_reservation.entities.Status;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record ReservationPutRequestDTO(
@@ -20,12 +19,6 @@ public record ReservationPutRequestDTO(
         @Schema(description = "Reservation check out date", example = "2027-01-28", type = "date", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         LocalDate checkOutDate,
         @Schema(description = "Reservation status", example = "PENDING", allowableValues = {"PENDING", "CANCELLED", "CONFIRMED"}, type = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-        Status status,
-
-        @Schema(description = "Total known by who is updating. The update is refused when the reservation has a different one", example = "351.00", type = "BigDecimal", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-        BigDecimal expectedTotalAmount,
-
-        @Schema(description = "Currency of the total known by who is updating", example = "BRL", type = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-        String expectedCurrency
+        Status status
 ) {
 }

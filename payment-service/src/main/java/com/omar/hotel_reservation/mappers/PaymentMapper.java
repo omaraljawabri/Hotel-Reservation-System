@@ -1,10 +1,12 @@
 package com.omar.hotel_reservation.mappers;
 
 import com.omar.hotel_reservation.dtos.request.PaymentRequestDTO;
+import com.omar.hotel_reservation.dtos.response.HotelResponseDTO;
 import com.omar.hotel_reservation.dtos.response.PaymentResponseDTO;
 import com.omar.hotel_reservation.dtos.response.ReservationResponseDTO;
 import com.omar.hotel_reservation.dtos.response.RoomResponseDTO;
 import com.omar.hotel_reservation.entities.Payment;
+import com.omar.hotel_reservation.kafka.PaymentKafka;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -32,6 +34,22 @@ public class PaymentMapper {
                 payment.getStatus(),
                 reservationResponseDTO,
                 roomResponseDTO
+        );
+    }
+
+    public PaymentKafka toPaymentKafka(Payment payment, ReservationResponseDTO reservationResponseDTO, HotelResponseDTO hotelResponseDTO, RoomResponseDTO roomResponseDTO){
+        return new PaymentKafka(
+                payment.getId(),
+                payment.getReservationId(),
+                reservationResponseDTO.guest().firstName(),
+                reservationResponseDTO.guest().lastName(),
+                reservationResponseDTO.guest().email(),
+                payment.getPaymentMethod(),
+                payment.getAmount(),
+                payment.getCurrency(),
+                payment.getPaymentDate(),
+                hotelResponseDTO.name(),
+                roomResponseDTO.roomNumber()
         );
     }
 }

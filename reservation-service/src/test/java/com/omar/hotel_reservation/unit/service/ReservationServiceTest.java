@@ -13,6 +13,7 @@ import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
 import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.kafka.CancelReservationProducer;
 import com.omar.hotel_reservation.kafka.ConfirmReservationProducer;
+import com.omar.hotel_reservation.kafka.ExpireReservationProducer;
 import com.omar.hotel_reservation.mappers.ReservationMapper;
 import com.omar.hotel_reservation.repositories.ReservationRepository;
 import com.omar.hotel_reservation.services.ReservationService;
@@ -26,8 +27,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,11 +69,15 @@ class ReservationServiceTest {
     @Mock
     private CancelReservationProducer cancelReservationProducer;
 
+    @Mock
+    private ExpireReservationProducer expireReservationProducer;
+
     @Spy
     private ReservationMapper mapper;
 
     @BeforeEach
     void setup(){
+        ReflectionTestUtils.setField(reservationService, "expiration", Duration.ofMinutes(30));
         lenient().when(hotelClient.findHotelById(1L)).thenReturn(Optional.of(new HotelResponseDTO(1L, "Hotel", null,
                 null, "Brasil", "GO", "Goiania", null, HotelStatus.ACTIVE, HotelCategory.FIVE_STAR)));
         lenient().when(repository.saveAndFlush(any(Reservation.class))).then(returnsFirstArg());

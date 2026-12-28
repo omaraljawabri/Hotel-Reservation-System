@@ -138,6 +138,7 @@ services:
     environment:
       <<: [*client-environment, *database-environment, *keycloak-environment, *service-client-environment]
       DB_HOST: postgres-reservation
+      RESERVATION_EXPIRATION: ${RESERVATION_EXPIRATION:-30m}
       RESERVATION_SERVICE_CLIENT_SECRET: ${RESERVATION_SERVICE_CLIENT_SECRET:?defina RESERVATION_SERVICE_CLIENT_SECRET no arquivo .env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     healthcheck:

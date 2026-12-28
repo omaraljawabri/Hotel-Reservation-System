@@ -16,9 +16,15 @@ public class NotificationService {
 
     private final NotificationRepository repository;
 
-    public void sendEmail(NotificationType type, LocalDateTime sentAt, ReservationKafka reservationKafka){
+    // Events sent by the previous version have no id
+    public boolean isAlreadySent(String eventId){
+        return eventId != null && repository.existsByEventId(eventId);
+    }
+
+    public void saveNotification(String eventId, NotificationType type, LocalDateTime sentAt, ReservationKafka reservationKafka){
         repository.save(
                 Notification.builder()
+                        .eventId(eventId)
                         .type(type)
                         .sentAt(sentAt)
                         .reservationKafka(reservationKafka)
@@ -26,9 +32,10 @@ public class NotificationService {
         );
     }
 
-    public void sendEmail(NotificationType type, LocalDateTime sentAt, PaymentKafka paymentKafka){
+    public void saveNotification(String eventId, NotificationType type, LocalDateTime sentAt, PaymentKafka paymentKafka){
         repository.save(
                 Notification.builder()
+                        .eventId(eventId)
                         .type(type)
                         .sentAt(sentAt)
                         .paymentKafka(paymentKafka)

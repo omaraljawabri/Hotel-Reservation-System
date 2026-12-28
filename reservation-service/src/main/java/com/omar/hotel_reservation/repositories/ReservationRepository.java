@@ -3,6 +3,7 @@ package com.omar.hotel_reservation.repositories;
 import com.omar.hotel_reservation.entities.Reservation;
 import com.omar.hotel_reservation.entities.Status;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -35,4 +36,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("UPDATE Reservation r SET r.status = Status.CANCELLED, r.cancellationDate = :cancellationDate " +
             "WHERE r.id = :id AND r.status <> Status.CANCELLED")
     int cancel(@Param("id") Long id, @Param("cancellationDate") LocalDateTime cancellationDate);
+
+    @Query("SELECT r.id FROM Reservation r WHERE r.status = Status.PENDING AND r.expiresAt < :dateTime ORDER BY r.expiresAt")
+    List<Long> findExpiredIds(@Param("dateTime") LocalDateTime dateTime, Limit limit);
+
+    // A reservation paid after the search is no longer pending
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Reservation r SET r.status = Status.CANCELLED, r.cancellationDate = :cancellationDate " +
+            "WHERE r.id = :id AND r.status = Status.PENDING")
+    int expire(@Param("id") Long id, @Param("cancellationDate") LocalDateTime cancellationDate);
 }

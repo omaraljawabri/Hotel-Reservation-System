@@ -1,11 +1,8 @@
 package com.omar.hotel_reservation.kafka;
 
+import com.omar.hotel_reservation.services.OutboxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.messaging.Message;
-import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,14 +10,10 @@ import org.springframework.stereotype.Service;
 @Log4j2
 public class ConfirmReservationProducer {
 
-    private final KafkaTemplate<String, ReservationKafka> kafkaTemplate;
+    private final OutboxService outboxService;
 
     public void sendConfirmReservationTopic(ReservationKafka reservationKafka){
         log.info("Sending confirm reservation topic");
-        Message<ReservationKafka> reservationKafkaMessage = MessageBuilder
-                .withPayload(reservationKafka)
-                .setHeader(KafkaHeaders.TOPIC, "confirm-reservation-topic")
-                .build();
-        kafkaTemplate.send(reservationKafkaMessage);
+        outboxService.enqueue("confirm-reservation-topic", reservationKafka.reservationId(), reservationKafka);
     }
 }
