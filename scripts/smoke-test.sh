@@ -182,6 +182,13 @@ wait_for_route 200 GET /room/1 "$USER_TOKEN"
 wait_for_route 200 GET /reservation/me "$USER_TOKEN"
 wait_for_route 404 POST /payment/refund "$USER_TOKEN" '{"paymentId": 0, "reservationId": 0}'
 
+step "Conferindo a documentação"
+for service in hotel payment reservation room; do
+    curl -fs --max-time 10 "http://localhost:8080/v3/api-docs/$service-service" \
+        | jq -e --arg path "/api/v1/$service" '.servers[0].url == "/" and any(.paths | keys[]; startswith($path))' > /dev/null \
+        || fail "a documentação do $service-service não está disponível no gateway"
+done
+
 step "Conferindo as permissões"
 request 401 GET /hotel/1
 request 403 POST /hotel "$USER_TOKEN" '{}'
