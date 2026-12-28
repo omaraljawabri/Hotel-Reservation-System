@@ -35,7 +35,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for create a room",
             method = "POST",
-            description = "Needs ROLE_ADMIN")
+            description = "Needs the permission room:create")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -51,7 +51,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for update a room",
             method = "PUT",
-            description = "Needs ROLE_ADMIN to be accessed. Existing reservations keep the hotel where they were made")
+            description = "Needs the permission room:update. Existing reservations keep the hotel where they were made")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -67,7 +67,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for get all rooms paginated by hotel id",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission room:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -87,7 +87,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for get all rooms in operation by hotel id, no matter their reservations",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission room:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -103,7 +103,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for get a room by their id",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission room:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -119,7 +119,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for get all rooms paginated",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission room:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
@@ -133,7 +133,7 @@ public class RoomController {
 
     @Operation(summary = "This endpoint is responsible for get all rooms by their type",
             method = "GET",
-            description = "Needs ROLE_ADMIN or ROLE_USER to be accessed")
+            description = "Needs the permission room:read")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Operation successful"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),

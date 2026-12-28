@@ -1,5 +1,6 @@
 package com.omar.hotel_reservation.infra.security;
 
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
@@ -11,10 +12,8 @@ public record AuthenticatedUser(
         String firstName,
         String lastName,
         String email,
-        boolean canAccessAll
+        Set<String> permissions
 ) {
-
-    private static final Set<String> ROLES_WITH_FULL_ACCESS = Set.of("ROLE_ADMIN", "ROLE_SERVICE");
 
     public static AuthenticatedUser from(JwtAuthenticationToken authentication) {
         Jwt jwt = authentication.getToken();
@@ -23,12 +22,12 @@ public record AuthenticatedUser(
                 jwt.getClaimAsString("given_name"),
                 jwt.getClaimAsString("family_name"),
                 jwt.getClaimAsString("email"),
-                authentication.getAuthorities().stream()
-                        .anyMatch(authority -> ROLES_WITH_FULL_ACCESS.contains(authority.getAuthority()))
+                AuthorityUtils.authorityListToSet(authentication.getAuthorities())
         );
     }
 
-    public boolean canAccess(UUID ownerId) {
-        return canAccessAll || id.equals(ownerId);
+    // The permission allows the access to what belongs to other users, like reservation:read-all
+    public boolean canAccess(UUID ownerId, String permissionForAll) {
+        return id.equals(ownerId) || permissions.contains(permissionForAll);
     }
 }

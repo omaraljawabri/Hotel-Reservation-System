@@ -34,6 +34,7 @@ public class SecurityConfigurations {
             "/actuator/prometheus"
     };
 
+    // The rules without a method also cover HEAD, which is answered by the GET endpoints
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
@@ -43,9 +44,13 @@ public class SecurityConfigurations {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(AUTH_WHITE_LIST).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/reservation/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/reservation").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/reservation/user/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/reservation").hasAuthority("reservation:create")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/reservation/cancel/**").hasAuthority("reservation:cancel")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/reservation").hasAuthority("reservation:update")
+                        .requestMatchers("/api/v1/reservation/available-rooms").hasAuthority("room:read")
+                        .requestMatchers("/api/v1/reservation/user/**").hasAllAuthorities("reservation:read", "reservation:read-all")
+                        .requestMatchers("/api/v1/reservation/me/**").hasAuthority("reservation:read")
+                        .requestMatchers("/api/v1/reservation/**").hasAnyAuthority("reservation:read", "reservation:read-all")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

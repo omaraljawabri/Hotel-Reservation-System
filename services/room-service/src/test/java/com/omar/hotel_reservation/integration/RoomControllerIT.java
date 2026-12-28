@@ -116,6 +116,15 @@ class RoomControllerIT extends AbstractIntegrationTest {
         assertThat(repository.findById(4L).orElseThrow().getHotelId()).isEqualTo(2L);
     }
 
+    @Test
+    @DisplayName("rooms are denied to an account without room:read")
+    void findRoomById_ReturnsForbidden_WhenPermissionIsMissing() throws Exception {
+        mockMvc.perform(get(ROOT_URL + "/1").header("Authorization", bearerToken("room-service")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(head(ROOT_URL + "/1").header("Authorization", bearerToken("room-service")))
+                .andExpect(status().isForbidden());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"USER", "payment-service"})
     @DisplayName("updateRoom returns 403 when caller is not ADMIN")

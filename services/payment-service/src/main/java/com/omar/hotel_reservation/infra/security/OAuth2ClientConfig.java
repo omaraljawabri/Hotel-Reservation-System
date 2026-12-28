@@ -34,7 +34,7 @@ public class OAuth2ClientConfig {
     }
 
     // The token belongs to the service, so it is cached once instead of once per user making the request.
-    // When it is refused, it is discarded and the next request gets a new one
+    // When it is refused as invalid, it is discarded and the next request gets a new one
     @Bean
     public OAuth2ClientHttpRequestInterceptor serviceTokenInterceptor(OAuth2AuthorizedClientManager authorizedClientManager,
                                                                       OAuth2AuthorizedClientService authorizedClientService,

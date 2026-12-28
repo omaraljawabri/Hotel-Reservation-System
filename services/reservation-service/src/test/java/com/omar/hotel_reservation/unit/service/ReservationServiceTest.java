@@ -33,6 +33,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -43,11 +44,12 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ReservationServiceTest {
 
-    private static final AuthenticatedUser USER = new AuthenticatedUser(UUID.randomUUID(), "Ana", "Silva", "ana@example.com", false);
+    private static final AuthenticatedUser USER = new AuthenticatedUser(UUID.randomUUID(), "Ana", "Silva", "ana@example.com", Set.of());
 
-    private static final AuthenticatedUser ANOTHER_USER = new AuthenticatedUser(UUID.randomUUID(), "Bia", "Souza", "bia@example.com", false);
+    private static final AuthenticatedUser ANOTHER_USER = new AuthenticatedUser(UUID.randomUUID(), "Bia", "Souza", "bia@example.com", Set.of());
 
-    private static final AuthenticatedUser ADMIN = new AuthenticatedUser(UUID.randomUUID(), "Admin", "Hotel", "admin@example.com", true);
+    private static final AuthenticatedUser ADMIN = new AuthenticatedUser(UUID.randomUUID(), "Admin", "Hotel", "admin@example.com",
+            Set.of("reservation:read-all", "reservation:cancel-all"));
 
     private static final LocalDate CHECK_IN = LocalDate.now().plusDays(10);
 

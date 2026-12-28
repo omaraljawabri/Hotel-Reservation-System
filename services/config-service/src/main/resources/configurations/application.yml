@@ -43,7 +43,7 @@ spring:
             - hotel-reservation-api
           authorities-claim-expressions:
             - "[realm_access][roles]"
-          authority-prefix: ROLE_
+          authority-prefix: ""
 resilience4j:
   circuitbreaker:
     configs:

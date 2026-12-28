@@ -34,6 +34,7 @@ public class SecurityConfigurations {
             "/actuator/prometheus"
     };
 
+    // The rules without a method also cover HEAD, which is answered by the GET endpoints
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
@@ -43,8 +44,9 @@ public class SecurityConfigurations {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(AUTH_WHITE_LIST).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/room").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/room").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/room").hasAuthority("room:create")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/room").hasAuthority("room:update")
+                        .requestMatchers("/api/v1/room/**").hasAuthority("room:read")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
