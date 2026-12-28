@@ -2,8 +2,8 @@ package com.omar.hotel_reservation.mappers;
 
 import com.omar.hotel_reservation.application.dto.request.ReservationRequestDTO;
 import com.omar.hotel_reservation.application.dto.response.*;
+import com.omar.hotel_reservation.configuration.security.AuthenticatedUser;
 import com.omar.hotel_reservation.entities.Status;
-import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.messaging.reservation.ReservationKafka;
 import com.omar.hotel_reservation.persistence.entity.Reservation;
 import org.springframework.stereotype.Service;

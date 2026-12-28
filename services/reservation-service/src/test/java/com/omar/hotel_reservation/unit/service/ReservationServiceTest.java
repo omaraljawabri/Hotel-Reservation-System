@@ -8,10 +8,10 @@ import com.omar.hotel_reservation.application.dto.response.ReservationResponseDT
 import com.omar.hotel_reservation.application.dto.response.RoomResponseDTO;
 import com.omar.hotel_reservation.client.hotel.HotelClient;
 import com.omar.hotel_reservation.client.room.RoomClient;
+import com.omar.hotel_reservation.configuration.security.AuthenticatedUser;
 import com.omar.hotel_reservation.entities.Status;
 import com.omar.hotel_reservation.exceptions.BusinessException;
 import com.omar.hotel_reservation.exceptions.EntityDoesntBelongException;
-import com.omar.hotel_reservation.infra.security.AuthenticatedUser;
 import com.omar.hotel_reservation.mappers.ReservationMapper;
 import com.omar.hotel_reservation.messaging.reservation.CancelReservationProducer;
 import com.omar.hotel_reservation.messaging.reservation.ConfirmReservationProducer;

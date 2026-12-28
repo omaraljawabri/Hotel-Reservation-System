@@ -1,4 +1,4 @@
-package com.omar.hotel_reservation.infra.security;
+package com.omar.hotel_reservation.configuration.security;
 
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.jwt.Jwt;
