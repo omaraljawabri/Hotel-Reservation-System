@@ -132,9 +132,10 @@ public class PaymentService {
 
     private void updateReservation(ReservationResponseDTO reservationResponseDTO, ReservationStatus status){
         try {
-            reservationClient.updateReservation(new ReservationRequestDTO(reservationResponseDTO.id(), status));
+            reservationClient.updateReservation(new ReservationRequestDTO(reservationResponseDTO.id(), status,
+                    reservationResponseDTO.totalAmount(), reservationResponseDTO.currency()));
         } catch (NoFallbackAvailableException exception) {
-            // Refused by reservation-service, for example because it was cancelled at the same time
+            // Refused by reservation-service, for example because it was cancelled or had its total changed at the same time
             if (exception.getCause() instanceof HttpClientErrorException.BadRequest) {
                 throw new BusinessException(String.format("Reservation with id %d can no longer be changed", reservationResponseDTO.id()));
             }

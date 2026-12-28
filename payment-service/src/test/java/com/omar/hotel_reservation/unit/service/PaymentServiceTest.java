@@ -86,7 +86,7 @@ class PaymentServiceTest {
 
         assertThat(paymentService.reservationPayment(createRequest(), USER).status()).isEqualTo(PaymentStatus.COMPLETED);
         verify(reservationClient).updateReservation(argThat((ReservationRequestDTO reservation) ->
-                reservation.status() == ReservationStatus.CONFIRMED));
+                reservation.status() == ReservationStatus.CONFIRMED && reservation.expectedTotalAmount().equals(new BigDecimal("351.00"))));
     }
 
     @Test

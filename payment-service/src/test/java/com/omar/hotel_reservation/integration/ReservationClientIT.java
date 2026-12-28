@@ -14,6 +14,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class ReservationClientIT extends AbstractIntegrationTest {
 
-    private static final ReservationRequestDTO RESERVATION = new ReservationRequestDTO(1L, ReservationStatus.CONFIRMED);
+    private static final ReservationRequestDTO RESERVATION = new ReservationRequestDTO(1L, ReservationStatus.CONFIRMED, new BigDecimal("351.00"), "BRL");
 
     private static final List<String> UPDATES = new CopyOnWriteArrayList<>();
 
@@ -55,7 +56,7 @@ class ReservationClientIT extends AbstractIntegrationTest {
 
         reservationClient.updateReservation(RESERVATION);
 
-        assertThat(UPDATES).singleElement().asString().contains("\"id\":1", "\"status\":\"CONFIRMED\"");
+        assertThat(UPDATES).singleElement().asString().contains("\"id\":1", "\"status\":\"CONFIRMED\"", "\"expectedTotalAmount\":351.00");
     }
 
     @Test
