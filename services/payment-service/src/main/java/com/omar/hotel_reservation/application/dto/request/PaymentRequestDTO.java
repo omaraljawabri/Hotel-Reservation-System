@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.application.dto.request;
 
-import com.omar.hotel_reservation.entities.PaymentMethod;
+import com.omar.hotel_reservation.shared.enums.PaymentMethod;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 

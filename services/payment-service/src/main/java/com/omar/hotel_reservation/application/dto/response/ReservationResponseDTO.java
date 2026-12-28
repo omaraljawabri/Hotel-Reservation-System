@@ -1,6 +1,6 @@
 package com.omar.hotel_reservation.application.dto.response;
 
-import com.omar.hotel_reservation.utils.ReservationStatus;
+import com.omar.hotel_reservation.shared.enums.ReservationStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

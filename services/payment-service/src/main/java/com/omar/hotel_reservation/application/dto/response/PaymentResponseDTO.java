@@ -1,7 +1,7 @@
 package com.omar.hotel_reservation.application.dto.response;
 
-import com.omar.hotel_reservation.entities.PaymentMethod;
-import com.omar.hotel_reservation.entities.PaymentStatus;
+import com.omar.hotel_reservation.shared.enums.PaymentMethod;
+import com.omar.hotel_reservation.shared.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

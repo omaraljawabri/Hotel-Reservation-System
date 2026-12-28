@@ -1,6 +1,5 @@
-package com.omar.hotel_reservation.handler;
+package com.omar.hotel_reservation.shared.exception;
 
-import com.omar.hotel_reservation.exceptions.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
