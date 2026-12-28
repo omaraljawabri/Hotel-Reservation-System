@@ -27,32 +27,25 @@ public class RoomService {
     private final RoomMapper mapper;
 
     public RoomResponseDTO createRoom(RoomRequestDTO roomRequestDTO) {
-        HotelResponseDTO hotel = hotelClient.findHotelById(roomRequestDTO.hotelId())
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", roomRequestDTO.hotelId())));
+        HotelResponseDTO hotel = findHotel(roomRequestDTO.hotelId());
         Room roomSaved = roomRepository.save(mapper.toRoom(roomRequestDTO));
         return mapper.toRoomResponse(roomSaved, hotel);
     }
 
     public Page<Room> findRoomsByHotelId(Long hotelId, int page, int quantity) {
-        if (hotelClient.findHotelById(hotelId).isEmpty()) {
-            throw new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId));
-        }
+        findHotel(hotelId);
         return roomRepository.findAllByHotelId(hotelId, PageRequest.of(page, quantity));
     }
 
     public List<Room> findRoomsAvailableByHotelId(Long hotelId) {
-        if (hotelClient.findHotelById(hotelId).isEmpty()){
-            throw new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId));
-        }
+        findHotel(hotelId);
         return roomRepository.findAllByHotelIdAndStatus(hotelId, RoomStatus.AVAILABLE);
     }
 
     public RoomResponseDTO updateRoom(RoomPutRequestDTO roomPutRequestDTO) {
-        Room room = roomRepository.findById(roomPutRequestDTO.id())
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Room with id: %d, not found", roomPutRequestDTO.id())));
+        Room room = findById(roomPutRequestDTO.id());
         Long hotelId = roomPutRequestDTO.hotelId() != null ? roomPutRequestDTO.hotelId() : room.getHotelId();
-        HotelResponseDTO hotel = hotelClient.findHotelById(hotelId)
-                .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
+        HotelResponseDTO hotel = findHotel(hotelId);
         Room roomValidated = validateFields(roomPutRequestDTO, room);
         roomRepository.save(roomValidated);
         return mapper.toRoomResponse(roomValidated, hotel);
@@ -98,5 +91,10 @@ public class RoomService {
 
     public List<Room> findRoomsByType(RoomType type) {
         return roomRepository.findAllByType(type);
+    }
+
+    private HotelResponseDTO findHotel(Long hotelId){
+        return hotelClient.findHotelById(hotelId)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("Hotel with id: %d, not found", hotelId)));
     }
 }
