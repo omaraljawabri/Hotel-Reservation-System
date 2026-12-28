@@ -30,4 +30,6 @@ public class OutboxEvent {
     private String payload;
 
     private LocalDateTime createdAt;
+
+    private String traceParent;
 }
